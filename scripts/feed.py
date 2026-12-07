@@ -1,0 +1,107 @@
+# -*- coding: utf-8 -*-
+"""
+同源接口构建器 (feed)：把三策略真实回测输出转成看板 data/*.json。
+设计原则(复用 sr-nav 模式)：
+  - 唯一转换器：看板 index.html 只 fetch data/ 接口, 不含任何硬编码数据。
+  - 数值全部来自真实回测(engine/api.py), 不编造。
+  - 月度/年度统计口径与回归测试一致。
+
+生成接口：
+  meta.json / nav.json / overview.json / monthly.json / yearly.json /
+  signal.json / drawdown.json / audit.json
+"""
+import os, sys, json, hashlib
+import datetime as dt
+
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(BASE, 'engine'))
+import api
+
+DATA = os.path.join(BASE, 'data')
+TZ = dt.timezone(dt.timedelta(hours=8))
+os.makedirs(DATA, exist_ok=True)
+
+
+def r(x, n=6):
+    try:
+        v = float(x)
+        return round(v, n) if v == v else None
+    except Exception:
+        return None
+
+
+def jwrite(name, obj):
+    with open(os.path.join(DATA, name), 'w', encoding='utf-8') as f:
+        json.dump(obj, f, ensure_ascii=False, separators=(',', ':'))
+
+
+def build(data_fp='', sync_status='snapshot', fallback=False, fetch=None):
+    navs = api.get_all_nav()
+    # --- meta ---
+    meta = {
+        'schema': api.SCHEMA,
+        'name': '成长价值轮动 · 开源金工复刻版 (GV Rotation)',
+        'version': 'v4.0',
+        'start': api.START_DEFAULT, 'end': api.END_DEFAULT,
+        'bars': len(navs['blend']),
+        'as_of': str(navs['blend'].index[-1].date()),
+        'data_fingerprint': data_fp,
+        'price_convention': '成长=创业板ETF(159915)50%+科创50ETF(588000)50%; 价值=红利低波ETF(512890); 2019前价值腿用3.5%无风险代理(现金避险修复)',
+        'calc': '严格无前视T+1: 所有信号截至t-1收盘, t日执行; 周频调仓',
+        'strategies': api.STRATEGY_META,
+        'sync': {
+            'last_sync': dt.datetime.now(TZ).isoformat(timespec='seconds'),
+            'status': sync_status, 'fallback': fallback,
+            'fetch': fetch or {},
+        },
+    }
+    jwrite('meta.json', meta)
+
+    # --- nav: 三策略净值(日频) ---
+    nav_obj = {'dates': [str(d.date()) for d in navs['blend'].index]}
+    for k in ['main', 'aggressive', 'blend']:
+        nav_obj[k] = [round(float(v), 6) for v in navs[k].values]
+    jwrite('nav.json', nav_obj)
+
+    # --- overview: 核心指标 ---
+    overview = {k: api.summarize(navs[k]) for k in ['main', 'aggressive', 'blend']}
+    for k in overview:
+        overview[k]['name'] = api.STRATEGY_META[k]['name']
+    jwrite('overview.json', overview)
+
+    # --- monthly: 月度收益热力图 ---
+    years = list(range(2011, 2027))
+    monthly = {k: api.monthly_returns(navs[k], years) for k in ['main', 'aggressive', 'blend']}
+    jwrite('monthly.json', monthly)
+
+    # --- yearly: 分年统计(组合版为主, 三策略) ---
+    yearly = {k: api.yearly_stats(navs[k]) for k in ['main', 'aggressive', 'blend']}
+    jwrite('yearly.json', yearly)
+
+    # --- signal: 最新信号与持仓 ---
+    jwrite('signal.json', api.latest_signal())
+
+    # --- drawdown: 组合版回撤水下面积 ---
+    jwrite('drawdown.json', {'blend': api.drawdown_series(navs['blend'])})
+
+    # --- bundle.js: 数据内联为JS变量, 供 file:// 直接打开(不受CORS限制) ---
+    bundle = {
+        'meta': meta,
+        'nav': nav_obj,
+        'overview': overview,
+        'monthly': monthly,
+        'yearly': yearly,
+        'signal': api.latest_signal(),
+        'drawdown': {'blend': api.drawdown_series(navs['blend'])},
+    }
+    with open(os.path.join(DATA, 'bundle.js'), 'w', encoding='utf-8') as f:
+        f.write('window.GV_DATA=' + json.dumps(bundle, ensure_ascii=False, separators=(',', ':')) + ';')
+
+    return meta
+
+
+if __name__ == '__main__':
+    fp = sys.argv[1] if len(sys.argv) > 1 else ''
+    m = build(data_fp=fp)
+    print('接口生成完成:', ', '.join(sorted(os.listdir(DATA))))
+    print('as_of:', m['as_of'], 'bars:', m['bars'])

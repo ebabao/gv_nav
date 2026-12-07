@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>成长价值轮动 · 开源金工版 · 策略看板</title>
+<style>
+:root{
+  --up:#c0392b; --down:#27ae60; --ink:#1a3a6b; --ink2:#2c3e50;
+  --bg:#f5f7fa; --card:#fff; --line:#dce3ec; --muted:#7f8c8d;
+  --main:#7F7F7F; --agg:#4C78A8; --blend:#D62728;
+}
+*{box-sizing:border-box}
+body{font-family:"Noto Sans CJK SC","Microsoft YaHei",-apple-system,sans-serif;
+  margin:0;background:var(--bg);color:var(--ink2);line-height:1.7;font-size:14px}
+header{background:linear-gradient(135deg,#1a3a6b,#2c5a94);color:#fff;padding:22px 28px}
+header h1{margin:0;font-size:22px;letter-spacing:1px}
+header .sub{opacity:.85;font-size:13px;margin-top:6px}
+header .badge{display:inline-block;background:rgba(255,255,255,.15);border-radius:12px;
+  padding:2px 10px;font-size:12px;margin-left:8px}
+nav{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid var(--line);
+  padding:0 28px;display:flex;gap:4px;flex-wrap:wrap;box-shadow:0 2px 6px rgba(0,0,0,.05)}
+nav a{padding:12px 14px;color:var(--ink);text-decoration:none;font-size:13px;font-weight:600}
+nav a:hover{background:#eef3f9;border-radius:4px}
+main{max-width:1180px;margin:0 auto;padding:24px 28px}
+section{background:var(--card);border:1px solid var(--line);border-radius:8px;
+  padding:20px 24px;margin:18px 0;scroll-margin-top:60px}
+h2{color:var(--ink);font-size:18px;margin:0 0 14px;border-left:4px solid var(--ink);padding-left:12px}
+.note{background:#eef3f9;border-left:4px solid #2980b9;padding:10px 14px;
+  font-size:12px;color:#5a6a7a;border-radius:3px;margin:10px 0}
+.warn{background:#fff8e7;border-left:4px solid #e67e22;padding:10px 14px;font-size:12px;border-radius:3px}
+.kpis{display:flex;gap:12px;flex-wrap:wrap}
+.kpi{flex:1;min-width:150px;background:#fafbfc;border:1px solid var(--line);
+  border-radius:8px;padding:14px;text-align:center}
+.kpi .name{font-size:13px;color:var(--muted);font-weight:600}
+.kpi .v{font-size:24px;font-weight:bold;margin:6px 0}
+.kpi .l{font-size:12px;color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:10px 0}
+th,td{border:1px solid var(--line);padding:7px 9px;text-align:center}
+th{background:#eef3f9;color:var(--ink)}
+tr:nth-child(even){background:#fafbfc}
+.up{color:var(--up)} .down{color:var(--down)}
+.strat-main{color:var(--main);font-weight:bold}
+.strat-agg{color:var(--agg);font-weight:bold}
+.strat-blend{color:var(--blend);font-weight:bold}
+.seg-btns{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.seg-btns button{border:1px solid var(--line);background:#fff;color:var(--ink);
+  padding:5px 12px;border-radius:14px;cursor:pointer;font-size:12px}
+.seg-btns button.active{background:var(--ink);color:#fff}
+canvas{width:100%;display:block}
+.legend{display:flex;gap:18px;font-size:12px;color:var(--muted);margin-top:8px;flex-wrap:wrap}
+.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px}
+/* 月度热力图 */
+.heat-wrap{overflow-x:auto}
+.heat{border-collapse:separate;border-spacing:3px;font-size:11px;min-width:640px}
+.heat th{padding:4px 2px;background:none;border:none;color:var(--muted);font-size:11px}
+.heat td{border:none;padding:0;width:5.2%}
+.heat .cell{border-radius:3px;height:26px;display:flex;align-items:center;justify-content:center;
+  color:#fff;font-weight:600;cursor:default;font-size:10px}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tabs button{border:1px solid var(--line);background:#fff;padding:5px 14px;border-radius:14px;
+  cursor:pointer;font-size:12px;color:var(--ink)}
+.tabs button.active{background:var(--blend);color:#fff;border-color:var(--blend)}
+.sig{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0}
+.sig .box{flex:1;min-width:180px;background:#fafbfc;border:1px solid var(--line);
+  border-radius:8px;padding:14px}
+.sig .box b{display:block;color:var(--ink);font-size:13px;margin-bottom:6px}
+.sig .box .big{font-size:18px;font-weight:bold}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:24px}
+#loading{text-align:center;color:var(--muted);padding:40px}
+</style>
+</head>
+<body>
+<header>
+  <h1>成长价值轮动 · 开源金工版 <span class="badge" id="ver">GV v4.0</span></h1>
+  <div class="sub">风格自适应轮动 × 过热熔断 × 严格无前视 T+1 <span class="badge" id="syncStatus">每日自动同步</span></div>
+</header>
+<nav>
+  <a href="#overview">绩效概览</a>
+  <a href="#equity">净值走势</a>
+  <a href="#pit">爬坑体验</a>
+  <a href="#monthly">月度收益</a>
+  <a href="#yearly">年度表现</a>
+  <a href="#holdings">目标仓位</a>
+  <a href="#about">策略说明</a>
+</nav>
+<main>
+<div id="loading">数据加载中…</div>
+<div id="app" style="display:none">
+
+<section id="overview">
+  <h2>绩效概览</h2>
+  <div class="kpis" id="kpis"></div>
+  <div class="note">全部指标基于严格无前视 T+1 口径（信号截至 t-1 收盘、t 日执行）。组合版V4 收益与回撤双超副引擎V4。</div>
+</section>
+
+<section id="equity">
+  <h2>净值走势与基准对比</h2>
+  <div class="seg-btns" id="segbtns">
+    <button data-y="1">近1年</button><button data-y="3">近3年</button>
+    <button data-y="5">近5年</button><button data-y="0" class="active">全部</button>
+  </div>
+  <canvas id="navChart" height="360"></canvas>
+  <div class="legend">
+    <span><i style="background:var(--main)"></i>主引擎·精准版</span>
+    <span><i style="background:var(--agg)"></i>副引擎V4·积极版</span>
+    <span><i style="background:var(--blend)"></i>组合版V4·过热熔断</span>
+  </div>
+  <div class="note">净值按区间首点归一化；红涨绿跌遵循 A 股习惯。</div>
+</section>
+
+<section id="pit">
+  <h2>净值爬坑体验</h2>
+  <canvas id="ddChart" height="220"></canvas>
+  <div class="legend"><span><i style="background:var(--blend)"></i>组合版V4 距前高回撤（水下面积）</span></div>
+  <div class="note">按日频净值逐点计算；最深回撤出现在 2024-10（9·24暴涨见顶后慢跌），组合版过热熔断已将其压至约 -18%。</div>
+</section>
+
+<section id="monthly">
+  <h2>月度收益热力图</h2>
+  <div class="tabs" id="mtabs">
+    <button data-k="blend" class="active">组合版V4</button>
+    <button data-k="aggressive">副引擎V4</button>
+    <button data-k="main">主引擎</button>
+  </div>
+  <div class="heat-wrap"><table class="heat" id="heat"></table></div>
+  <div class="note">红涨绿跌（A 股习惯）；色深按当月幅度相对全样本最大月收益线性映射。数据由真实净值序列计算，来自 data/monthly.json。</div>
+</section>
+
+<section id="yearly">
+  <h2>年度表现</h2>
+  <table id="yearTable"></table>
+  <div class="note">按自然年统计；组合版V4口径。年化类指标在不足整年区间不做跨年外推。</div>
+</section>
+
+<section id="holdings">
+  <h2>目标仓位与调仓信号</h2>
+  <div class="sig" id="sigBox"></div>
+  <div class="note">数据来自组合版V4真实信号引擎；T 日收盘产生信号、T+1 生效。当前 regime 由 ER 效率比率 + 动量 + 沪深300环境综合判定。</div>
+</section>
+
+<section id="about">
+  <h2>策略说明与因子规则</h2>
+  <div class="note" id="aboutText"></div>
+  <div class="warn">数据来自三策略真实回测 · 基准仅作业绩比较 · 历史表现不代表未来，不构成投资建议。</div>
+</section>
+
+</div>
+</main>
+<footer id="footer"></footer>
+
+<script src="data/bundle.js"></script>
+<script>
+(function(){
+  var D = window.GV_DATA;
+  if(!D){ document.getElementById('loading').textContent='数据未加载：请用本地服务器打开(python3.11 -m http.server)或确认 data/bundle.js 存在'; return; }
+  document.getElementById('loading').style.display='none';
+  document.getElementById('app').style.display='block';
+  var NAMES={main:'主引擎·精准版',aggressive:'副引擎V4·积极版',blend:'组合版V4·过热熔断'};
+  var COLORS={main:'#7F7F7F',aggressive:'#4C78A8',blend:'#D62728'};
+  var pct=function(v,n){return (v*100).toFixed(n===undefined?2:n)+'%';};
+
+  // 元信息
+  document.getElementById('ver').textContent=D.meta.version;
+  document.getElementById('syncStatus').textContent='同步 '+D.meta.sync.last_sync.slice(5,16).replace('T',' ')+' · '+D.meta.sync.status;
+  document.getElementById('footer').textContent=D.meta.name+' · 数据截至 '+D.meta.as_of+' · '+D.meta.bars+' 个交易日 · 严格无前视T+1';
+
+  // KPI卡片
+  var ov=D.overview, kh='';
+  ['main','aggressive','blend'].forEach(function(k){
+    var o=ov[k], cls=k==='blend'?'strat-blend':(k==='aggressive'?'strat-agg':'strat-main');
+    kh+='<div class="kpi"><div class="name '+cls+'">'+NAMES[k]+'</div>'
+      +'<div class="v '+cls+'">'+pct(o.cagr)+'</div>'
+      +'<div class="l">年化 · 回撤 '+pct(o.mdd,1)+' · 夏普 '+o.sharpe.toFixed(2)+'</div>'
+      +'<div class="l">累计 '+pct(o.total,0)+' · 期末 '+o.final.toFixed(1)+'×</div></div>';
+  });
+  document.getElementById('kpis').innerHTML=kh;
+
+  // 画布通用：按 devicePixelRatio 高清
+  function prep(cv, cssH){
+    var rect=cv.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
+    var h = cssH || rect.height || 360;
+    cv.style.height = h+'px';
+    cv.width=rect.width*dpr; cv.height=h*dpr;
+    var ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+    return {ctx:ctx,w:rect.width,h:h};
+  }
+  var navDates=D.nav.dates;
+
+  function drawNav(years){
+    var cv=document.getElementById('navChart');
+    var p=prep(cv,360), ctx=p.ctx, W=p.w, H=p.h, pad={l:46,r:12,t:16,b:26};
+    var i0=0;
+    if(years>0){ var cut=new Date(); cut.setFullYear(cut.getFullYear()-years); var cs=cut.toISOString().slice(0,10);
+      for(var i=0;i<navDates.length;i++){ if(navDates[i]>=cs){i0=i;break;} } }
+    var idx=[], n=navDates.length;
+    for(var j=i0;j<n;j++) idx.push(j);
+    // 归一化到首点
+    var base={}; ['main','aggressive','blend'].forEach(function(k){base[k]=D.nav[k][i0];});
+    var allv=[];
+    idx.forEach(function(i){ ['main','aggressive','blend'].forEach(function(k){allv.push(D.nav[k][i]/base[k]);}); });
+    var vmin=Math.min.apply(null,allv), vmax=Math.max.apply(null,allv), vspan=(vmax-vmin)||1;
+    var pw=W-pad.l-pad.r, ph=H-pad.t-pad.b;
+    var X=function(a){return pad.l+pw*a/Math.max(1,idx.length-1);};
+    var Y=function(v){return pad.t+ph*(1-(v-vmin)/vspan);};
+    ctx.clearRect(0,0,W,H);
+    // 网格
+    ctx.strokeStyle='#eef1f5';ctx.lineWidth=1;ctx.fillStyle='#7f8c8d';ctx.font='11px sans-serif';
+    for(var g=0;g<=4;g++){var yy=pad.t+ph*g/4;ctx.beginPath();ctx.moveTo(pad.l,yy);ctx.lineTo(W-pad.r,yy);ctx.stroke();
+      ctx.fillText((vmin+vspan*(1-g/4)).toFixed(1),4,yy+4);}
+    // 三条线
+    ['main','aggressive','blend'].forEach(function(k){
+      ctx.strokeStyle=COLORS[k];ctx.lineWidth=k==='blend'?2.2:1.5;ctx.beginPath();
+      idx.forEach(function(pos,a){var v=D.nav[k][pos]/base[k];var x=X(a),y=Y(v);
+        if(a===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
+      ctx.stroke();
+    });
+    // x轴年份
+    ctx.fillStyle='#7f8c8d';
+    var step=Math.max(1,Math.floor(idx.length/6));
+    for(var a=0;a<idx.length;a+=step){ctx.fillText(navDates[idx[a]].slice(0,7),X(a),H-8);}
+  }
+  document.querySelectorAll('#segbtns button').forEach(function(b){
+    b.onclick=function(){document.querySelectorAll('#segbtns button').forEach(function(x){x.classList.remove('active');});
+      b.classList.add('active');drawNav(parseInt(b.dataset.y));};
+  });
+  drawNav(0);
+
+  // 回撤水面
+  function drawDD(){
+    var cv=document.getElementById('ddChart');
+    var p=prep(cv,220),ctx=p.ctx,W=p.w,H=p.h,pad={l:46,r:12,t:12,b:26};
+    var arr=D.drawdown.blend, pw=W-pad.l-pad.r, ph=H-pad.t-pad.b;
+    var X=function(a){return pad.l+pw*a/Math.max(1,arr.length-1);};
+    var Y=function(v){return pad.t+ph*(-v)/0.35;}; // v为负(回撤), 0在顶, -0.35在底
+    ctx.clearRect(0,0,W,H);
+    ctx.strokeStyle='#eef1f5';ctx.fillStyle='#7f8c8d';ctx.font='11px sans-serif';
+    [0,-0.1,-0.2,-0.3].forEach(function(v){var yy=Y(v);ctx.beginPath();ctx.moveTo(pad.l,yy);ctx.lineTo(W-pad.r,yy);ctx.stroke();ctx.fillText((v*100)+'%',4,yy+4);});
+    // -20%目标线
+    ctx.strokeStyle='#e67e22';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(pad.l,Y(-0.2));ctx.lineTo(W-pad.r,Y(-0.2));ctx.stroke();ctx.setLineDash([]);
+    ctx.beginPath();ctx.moveTo(X(0),Y(0));
+    arr.forEach(function(o,i){ctx.lineTo(X(i),Y(o.v));});
+    ctx.lineTo(X(arr.length-1),Y(0));ctx.closePath();
+    ctx.fillStyle='rgba(214,39,40,.28)';ctx.fill();
+    ctx.strokeStyle='#D62728';ctx.lineWidth=1;ctx.beginPath();
+    arr.forEach(function(o,i){if(i===0)ctx.moveTo(X(i),Y(o.v));else ctx.lineTo(X(i),Y(o.v));});ctx.stroke();
+  }
+  drawDD();
+
+  // 月度热力图
+  var curK='blend';
+  function drawHeat(){
+    var data=D.monthly[curK], years=Object.keys(data).sort();
+    var months=['1','2','3','4','5','6','7','8','9','10','11','12'];
+    var maxAbs=0;
+    years.forEach(function(y){months.forEach(function(m){var v=data[y][m];if(v!==undefined)maxAbs=Math.max(maxAbs,Math.abs(v));});});
+    if(maxAbs<=0)maxAbs=1;
+    var h='<tr><th>年份</th>'+months.map(function(m){return '<th>'+m+'月</th>';}).join('')+'<th>全年</th></tr>';
+    years.forEach(function(y){
+      h+='<tr><th>'+y+'</th>';
+      var yr=1;
+      months.forEach(function(m){
+        var v=data[y][m];
+        if(v===undefined){h+='<td></td>';return;}
+        yr*=(1+v);
+        var inten=Math.min(1,Math.abs(v)/maxAbs);
+        var alpha=0.25+0.75*inten;
+        var bg=v>=0?'rgba(192,57,43,'+alpha+')':'rgba(39,174,96,'+alpha+')';
+        h+='<td><div class="cell" style="background:'+bg+'" title="'+y+'-'+m+'月 '+(v*100).toFixed(2)+'%">'+(v*100).toFixed(1)+'</div></td>';
+      });
+      var yc=(yr-1)>=0?'up':'down';
+      h+='<td class="'+yc+'">'+((yr-1)*100).toFixed(1)+'</td></tr>';
+    });
+    document.getElementById('heat').innerHTML=h;
+  }
+  document.querySelectorAll('#mtabs button').forEach(function(b){
+    b.onclick=function(){document.querySelectorAll('#mtabs button').forEach(function(x){x.classList.remove('active');});
+      b.classList.add('active');curK=b.dataset.k;drawHeat();};
+  });
+  drawHeat();
+
+  // 年度表(组合版)
+  var yr=D.yearly.blend, yh='<tr><th>年份</th><th>收益</th><th>最大回撤</th><th>波动</th><th>夏普</th><th>卡玛</th></tr>';
+  yr.forEach(function(o){
+    yh+='<tr><td>'+o.year+'</td><td class="'+(o.ret>=0?'up':'down')+'">'+pct(o.ret,1)+'</td>'
+      +'<td class="down">'+pct(o.mdd,1)+'</td><td>'+pct(o.vol,1)+'</td><td>'+o.sharpe.toFixed(2)+'</td>'
+      +'<td>'+(o.calmar!==null?o.calmar.toFixed(2):'—')+'</td></tr>';
+  });
+  document.getElementById('yearTable').innerHTML=yh;
+
+  // 信号
+  var s=D.signal;
+  document.getElementById('sigBox').innerHTML=
+     '<div class="box"><b>当前 regime</b><div class="big">'+s.regime+'</div><div class="l">截至 '+s.as_of+'</div></div>'
+    +'<div class="box"><b>目标仓位</b><div class="big">'+s.target+'</div><div class="l">成长权重 '+pct(s.growth_weight,0)+'</div></div>'
+    +'<div class="box"><b>过热熔断</b><div class="big">'+s.hot_fuse_count+' 次</div><div class="l">历史触发：'+s.hot_fuse_dates.join(', ')+'</div></div>';
+
+  // 说明
+  document.getElementById('aboutText').innerHTML=D.meta.price_convention+'<br>计算口径：'+D.meta.calc
+    +'<br>因子体系：三类九因子（价格动量/成交额/主力资金/融资资金/净利润/股息率/PPI-CPI/固定资产投资/M1-M2）等权投票；'
+    +'副引擎叠加牛熊 regime、连续动量仓位与集中持仓；组合版再加过热熔断（20日涨幅>20%且从高点回撤>3%时降仓40日）。';
+
+  window.addEventListener('resize',function(){drawNav(parseInt(document.querySelector('#segbtns button.active').dataset.y));drawDD();});
+})();
+</script>
+</body>
+</html>

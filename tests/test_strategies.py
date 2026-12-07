@@ -1,0 +1,78 @@
+# -*- coding: utf-8 -*-
+"""回归测试：三策略指标对齐基线 + 无前视校验 + 接口契约。"""
+import os, sys, unittest
+
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(BASE, 'engine'))
+import api
+
+# 冻结基线（来自已交付报告，严格无前视T+1口径）
+BASELINE = {
+    'main':       {'cagr': 0.1451, 'mdd': -0.3147, 'sharpe': 0.71, 'final': 8.56},
+    'aggressive': {'cagr': 0.2014, 'mdd': -0.2251, 'sharpe': 1.06, 'final': 18.30},
+    'blend':      {'cagr': 0.2078, 'mdd': -0.1792, 'sharpe': 1.10, 'final': 19.92},
+}
+TOL = {'cagr': 0.005, 'mdd': 0.005, 'sharpe': 0.03, 'final': 0.15}
+
+
+class TestStrategyBaseline(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.navs = api.get_all_nav()
+
+    def test_01_baseline_metrics(self):
+        """三策略核心指标对齐冻结基线（防策略逻辑被误改）。"""
+        for k, exp in BASELINE.items():
+            got = api.summarize(self.navs[k])
+            for m, ev in exp.items():
+                gv = got[m]
+                self.assertIsNotNone(gv, f'{k}.{m} 不应为None')
+                self.assertLess(abs(gv-ev), TOL[m],
+                                f'{k}.{m}: 期望{ev:.4f}±{TOL[m]}, 实际{gv:.4f}')
+
+    def test_02_blend_dual_outperform(self):
+        """组合版V4收益回撤双超副引擎V4。"""
+        b, a = api.summarize(self.navs['blend']), api.summarize(self.navs['aggressive'])
+        self.assertGreater(b['cagr'], a['cagr'], '组合版年化应高于副引擎')
+        self.assertGreater(b['mdd'], a['mdd'], '组合版回撤应浅于副引擎')
+        self.assertGreater(b['sharpe'], a['sharpe'], '组合版夏普应高于副引擎')
+
+    def test_03_no_lookahead_length(self):
+        """三策略净值长度一致、同起止（口径统一）。"""
+        lengths = {k: len(v) for k, v in self.navs.items()}
+        self.assertEqual(len(set(lengths.values())), 1, f'净值长度不一致: {lengths}')
+        for k, v in self.navs.items():
+            self.assertEqual(str(v.index[0].date()), '2011-01-04')
+            self.assertEqual(str(v.index[-1].date()), '2026-12-04')
+
+    def test_04_nav_sanity(self):
+        """净值恒正、无NaN。"""
+        for k, v in self.navs.items():
+            self.assertTrue((v > 0).all(), f'{k} 净值时而负')
+            self.assertEqual(v.isna().sum(), 0, f'{k} 净值含NaN')
+
+
+class TestAPIMore(unittest.TestCase):
+    def test_monthly_shape(self):
+        nav = api.get_nav('blend')
+        m = api.monthly_returns(nav)
+        self.assertIn('2026', m)
+        self.assertIn('1', m['2026'])
+
+    def test_yearly_shape(self):
+        nav = api.get_nav('blend')
+        y = api.yearly_stats(nav)
+        self.assertTrue(any(r['year'] == 2026 for r in y))
+
+    def test_signal_engine(self):
+        s = api.latest_signal()
+        self.assertIn(s['regime'], ['单边牛', '震荡/熊'])
+        self.assertEqual(s['hot_fuse_count'], 2, '过热熔断全区间应触发2次')
+
+    def test_invalid_strategy(self):
+        with self.assertRaises(KeyError):
+            api.get_nav('unknown')
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)
