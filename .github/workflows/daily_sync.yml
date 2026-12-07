@@ -1,6 +1,6 @@
 name: 每日同步 · 成长价值轮动策略接口
 
-# 每日 06:00(北京时间/UTC22:00)自动跑：数据指纹→策略回放→生成接口→幂等提交→触发Pages部署
+# 每日 06:00(北京时间/UTC22:00)自动跑：数据指纹→策略回放→生成接口→幂等提交(push自动触发Pages部署)
 # 数据指纹未变(周末/无新交易日)自动 skipped, 不产生无谓提交。
 on:
   schedule:
@@ -84,11 +84,3 @@ jobs:
             git push
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
-
-      - name: 触发 GitHub Pages 部署
-        if: steps.commit.outputs.changed == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh workflow run deploy_pages.yml --ref "${{ github.ref_name }}" || \
-            echo "部署触发失败, 可手动运行 deploy_pages.yml"
