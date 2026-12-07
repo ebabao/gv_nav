@@ -8,7 +8,7 @@
 
 生成接口：
   meta.json / nav.json / overview.json / monthly.json / yearly.json /
-  signal.json / drawdown.json / audit.json
+  signal.json / flow.json / drawdown.json / audit.json
 """
 import os, sys, json, hashlib
 import datetime as dt
@@ -79,7 +79,18 @@ def build(data_fp='', sync_status='snapshot', fallback=False, fetch=None):
     jwrite('yearly.json', yearly)
 
     # --- signal: 最新信号与持仓 ---
-    jwrite('signal.json', api.latest_signal())
+    sig = api.latest_signal()
+    jwrite('signal.json', sig)
+
+    # --- flow: 调仓流水（三引擎历史有效调仓，按日期倒序） ---
+    flow_rows = api.rebalance_log()
+    flow = {
+        'as_of': str(navs['blend'].index[-1].date()),
+        'total': len(flow_rows),
+        'threshold': 0.05,
+        'rows': flow_rows,
+    }
+    jwrite('flow.json', flow)
 
     # --- drawdown: 组合版回撤水下面积 ---
     jwrite('drawdown.json', {'blend': api.drawdown_series(navs['blend'])})
@@ -91,7 +102,8 @@ def build(data_fp='', sync_status='snapshot', fallback=False, fetch=None):
         'overview': overview,
         'monthly': monthly,
         'yearly': yearly,
-        'signal': api.latest_signal(),
+        'signal': sig,
+        'flow': flow,
         'drawdown': {'blend': api.drawdown_series(navs['blend'])},
     }
     with open(os.path.join(DATA, 'bundle.js'), 'w', encoding='utf-8') as f:

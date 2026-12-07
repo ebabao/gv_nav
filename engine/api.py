@@ -176,10 +176,11 @@ def _engine_signal(pos, name, note):
     }
 
 
-def latest_signal():
-    """最新调仓信号 —— 主/副/组合三引擎各自的真实仓位与调仓指令。
+def _engine_positions():
+    """三引擎日频成长仓位（严格无前视 T+1），供信号与调仓流水共用。
 
-    所有仓位严格无前视 T+1：信号截至最后交易日收盘，下一交易日执行。
+    复用现有策略引擎计算，不重写任何策略逻辑；唯一改动是把原先写在
+    latest_signal 内的仓位构建抽成公共函数，保证信号与流水同源一致。
     """
     # 主引擎：精准版闸门仓位(0/1)，ffill 后再 shift(1) 与严格框架一致
     from precision_strategy import build_precision_position
@@ -211,7 +212,66 @@ def latest_signal():
     cap = np.where(in_fuse, b4.CAP, 1.0)
     pos_blend = pd.Series(pos_agg.values * cap, index=DA)
 
-    is_bull = bool(rd.iloc[-1] == 1)
+    return {
+        'main': pos_main, 'aggressive': pos_agg, 'blend': pos_blend,
+        'bull': bool(rd.iloc[-1] == 1),
+        'in_fuse': in_fuse, 'fuse_dates': fuse_dates,
+    }
+
+
+def _rebalance_action(old, new):
+    """仓位变动 -> 人类可读动作（体现方向与目标）。"""
+    if new >= 0.95:
+        return '切换→全仓成长' if old <= 0.05 else '加至全仓成长'
+    if new <= 0.05:
+        return '切换→全仓价值' if old >= 0.95 else '减至全仓价值'
+    return (f'加仓成长 {old:.0%}→{new:.0%}' if new > old
+            else f'减仓成长 {old:.0%}→{new:.0%}')
+
+
+def rebalance_log(threshold=0.05):
+    """调仓流水：三引擎每次有效成长仓位变动(绝对变化>=threshold)记一条，
+    按日期倒序（最近在前）、同日按 主/副/组合 排列。
+
+    threshold 默认 5%：过滤连续动量仓位的日内噪音，保留真实调仓动作。
+    """
+    pos = _engine_positions()
+    rows = []
+    order = ['main', 'aggressive', 'blend']
+    for k in order:
+        s = pos[k]
+        prev = None
+        for d, wv in s.items():
+            w = float(wv)
+            if prev is None:
+                prev = w
+                continue
+            if abs(w - prev) >= threshold:
+                target, _ = _describe_position(w)
+                rows.append({
+                    'date': str(d.date()),
+                    'engine': k,
+                    'engine_name': STRATEGY_META[k]['short'],
+                    'action': _rebalance_action(prev, w),
+                    'from_g': round(prev, 4),
+                    'to_g': round(w, 4),
+                    'target': target,
+                })
+                prev = w
+    rows.sort(key=lambda r: (r['date'], order.index(r['engine'])), reverse=True)
+    return rows
+
+
+def latest_signal():
+    """最新调仓信号 —— 主/副/组合三引擎各自的真实仓位与调仓指令。
+
+    所有仓位严格无前视 T+1：信号截至最后交易日收盘，下一交易日执行。
+    """
+    pos = _engine_positions()
+    pos_main, pos_agg, pos_blend = pos['main'], pos['aggressive'], pos['blend']
+    is_bull = pos['bull']
+    in_fuse = pos['in_fuse']
+    fuse_dates = pos['fuse_dates']
     as_of = str(DA[-1].date())
     result = {
         'as_of': as_of,

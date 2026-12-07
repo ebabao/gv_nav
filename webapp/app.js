@@ -181,6 +181,33 @@ function renderSignal(){
     : '<div class="note">全区间未触发。</div>';
 }
 
+function renderFlow(){
+  const F=D.flow||{}, rows=F.rows||[];
+  document.getElementById('flowCount').textContent='最近 '+Math.min(20,rows.length)+' 条 / 共 '+rows.length+' 条';
+  const p0=x=>pct(x||0,0);
+  document.getElementById('flowBody').innerHTML=rows.slice(0,20).map(r=>{
+    const up=(r.to_g||0)>(r.from_g||0);
+    const eng='eng-'+r.engine;
+    return '<tr><td>'+r.date+'</td><td class="'+eng+'">'+r.engine_name+'</td>'+
+      '<td class="'+(up?'up':'down')+'">'+r.action+'</td>'+
+      '<td>'+p0(r.from_g)+' → <b>'+p0(r.to_g)+'</b></td>'+
+      '<td class="desc">'+r.target+'</td></tr>';
+  }).join('')||'<tr><td colspan="5" class="rb-empty">暂无调仓流水</td></tr>';
+}
+
+function downloadFlow(){
+  const F=D.flow||{}, rows=F.rows||[];
+  const head=['日期','引擎','调仓动作','成长仓位(前)','成长仓位(后)','价值仓位(后)','目标持仓'];
+  const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+  const lines=[head.map(q).join(',')];
+  rows.forEach(r=>lines.push([r.date,r.engine_name,r.action,pct(r.from_g,0),pct(r.to_g,0),pct(1-r.to_g,0),r.target].map(q).join(',')));
+  const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='调仓流水_'+(F.as_of||'')+'.csv';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),0);
+}
+
 function renderAudit(){
   const runs=(D.audit&&D.audit.runs)||[];
   document.getElementById("auditCount").textContent='共 '+runs.length+' 条 · 最近在前';
@@ -216,16 +243,17 @@ function renderAbout(){
 async function loadData(){
   const base='data/';
   const opt={cache:'no-store'};
-  const [meta,nav,mon,yr,sig,dd,audit]=await Promise.all([
+  const [meta,nav,mon,yr,sig,dd,audit,flow]=await Promise.all([
     fetch(base+'meta.json',opt).then(r=>r.json()),
     fetch(base+'nav.json',opt).then(r=>r.json()),
     fetch(base+'monthly.json',opt).then(r=>r.json()),
     fetch(base+'yearly.json',opt).then(r=>r.json()),
     fetch(base+'signal.json',opt).then(r=>r.json()),
     fetch(base+'drawdown.json',opt).then(r=>r.json()),
-    fetch(base+'audit.json',opt).then(r=>r.json()).catch(()=>({runs:[]}))
+    fetch(base+'audit.json',opt).then(r=>r.json()).catch(()=>({runs:[]})),
+    fetch(base+'flow.json',opt).then(r=>r.json()).catch(()=>({rows:[]}))
   ]);
-  D={meta,dates:nav.dates,nav:nav,heat:mon,years:yr,signal:sig,dd:dd.blend.map(x=>x.v),audit};
+  D={meta,dates:nav.dates,nav:nav,heat:mon,years:yr,signal:sig,dd:dd.blend.map(x=>x.v),audit,flow};
   // 同步状态：audit 最近一条
   const lastRun=(audit.runs&&audit.runs[0])||{};
   const stale=(()=>{if(!lastRun.run_id)return true;
@@ -245,10 +273,11 @@ async function loadData(){
     document.getElementById('hb_sub').innerHTML='九因子投票 × 牛熊自适应闸门 × 过热熔断 '+meta.version+' —— 累计 <b>'+pct(full.total)+
       '</b> · 年化 <b>'+pct(full.ann)+'</b> · 最大回撤 <b>'+pct(full.mdd)+'</b>';
   }catch(e){}
-  renderKpis();renderEquity();renderPit();renderHeat();renderYear();renderSignal();renderAudit();renderAbout();
+  renderKpis();renderEquity();renderPit();renderHeat();renderYear();renderSignal();renderFlow();renderAudit();renderAbout();
 }
 let D=null;
 document.getElementById('refreshBtn').addEventListener('click',loadData);
+document.getElementById('flowDownload').addEventListener('click',downloadFlow);
 document.querySelectorAll('#stratSeg button,#heatSeg button').forEach(b=>b.addEventListener('click',()=>{
   const seg=b.parentElement;
   seg.querySelectorAll('button').forEach(x=>x.classList.remove('on'));
