@@ -235,6 +235,29 @@ footer{color:#8a99ab;font-size:12px;text-align:center;padding:26px 0 8px;margin-
 <div class="hero-sub" id="hb_sub">九因子投票 × 牛熊自适应闸门 × 过热熔断 v4.0 —— 每日自动同步</div>
 </div>
 </div>
+<style>
+.sig-market{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;background:var(--bg2,#f7f9fc);border:1px solid var(--line);border-radius:10px;margin-bottom:14px}
+.sig-market .mkt{font-weight:700;font-size:15px}
+.sig-market .mkt.bull{color:var(--up,#d93025)}.sig-market .mkt.bear{color:var(--down,#0f9d58)}
+.sig-market .sep{color:var(--mut)}
+.sig-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.sigcard{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff;position:relative;overflow:hidden}
+.sigcard .sc-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.sigcard .sc-name{font-weight:700;font-size:14px}
+.sigcard .sc-act{font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;white-space:nowrap}
+.sigcard .sc-act.buy-growth{background:#fdecea;color:#d93025}
+.sigcard .sc-act.buy-value{background:#e6f4ea;color:#0f9d58}
+.sigcard .sc-act.mix{background:#fff4e0;color:#b8860b}
+.sigcard .sc-target{font-size:16px;font-weight:700;margin:4px 0 12px}
+.sigcard .sc-bar{height:10px;border-radius:6px;background:#e6f4ea;overflow:hidden;display:flex}
+.sigcard .sc-bar i{display:block;height:100%;background:linear-gradient(90deg,#e57373,#d93025)}
+.sigcard .sc-bar i.v{background:linear-gradient(90deg,#81c784,#0f9d58)}
+.sigcard .sc-legend{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:6px}
+.sigcard .sc-meta{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font-size:12px;color:var(--mut);line-height:1.7}
+.sigcard .sc-meta b{color:var(--txt,#1a2a3a)}
+.sigcard .sc-fuse{position:absolute;top:0;right:0;background:#b8860b;color:#fff;font-size:10px;padding:2px 8px;border-bottom-left-radius:8px}
+@media(max-width:820px){.sig-grid{grid-template-columns:1fr}}
+</style>
 <div class="wrap">
 <section class="sec" id="overview">
 <h2>绩效概览</h2>
@@ -296,8 +319,10 @@ footer{color:#8a99ab;font-size:12px;text-align:center;padding:26px 0 8px;margin-
 </div>
 </section>
 <section class="sec" id="signal">
-<h2>目标仓位与同步状态</h2>
-<div class="card"><h3>最新信号</h3><div class="body" id="signalCard"></div></div>
+<h2>调仓信号与同步状态</h2>
+<div class="card"><h3>最新调仓信号 <span class="rb-count" id="signalAsOf"></span></h3>
+<div class="body"><div class="sig-market" id="sigMarket"></div><div class="sig-grid" id="signalCard"></div>
+<div class="note" id="sigNote"></div></div></div>
 <div class="card" style="margin-top:14px"><h3>过热熔断记录</h3><div class="body" id="hotFuse"></div></div>
 <div class="card" style="margin-top:14px"><h3>每日同步审计 <span class="rb-count" id="auditCount"></span></h3>
 <div class="tw"><table class="rbtable"><thead><tr>
@@ -508,24 +533,33 @@ function renderYear(){
 
 function renderSignal(){
   const S=D.signal;
-  const gw=(S.growth_weight!==undefined)?S.growth_weight:null;
-  let bars='';
-  if(gw!==null){
-    bars=`<div class="wrow"><span>成长腿（159915+588000）</span><div class="wbar"><i style="width:${(gw*100).toFixed(1)}%"></i></div><span class="wval">${pct(gw,0)}</span></div>`+
-         `<div class="wrow"><span>价值腿（红利低波 512890）</span><div class="wbar bond"><i style="width:${((1-gw)*100).toFixed(1)}%"></i></div><span class="wval">${pct(1-gw,0)}</span></div>`;
-  }
-  const regimeCls=(S.regime||"").indexOf("牛")>=0?"up":"down";
-  document.getElementById("signalCard").innerHTML=
-    '<div class="rb"><div class="rb-hd"><span class="d">最新信号 · '+S.as_of+'</span>'+
-      '<span class="flag">'+S.target+'</span></div>'+
-      '<div class="rb-grid">'+
-        '<div class="rb-i"><div class="k">市场状态</div><div class="v '+regimeCls+'">'+S.regime+'</div></div>'+
-        '<div class="rb-i"><div class="k">执行引擎</div><div class="v">'+S.engine+'</div></div>'+
-        '<div class="rb-i"><div class="k">成长仓位</div><div class="v">'+(gw===null?"—":pct(gw,0))+'</div></div>'+
-        '<div class="rb-i"><div class="k">熔断触发次数</div><div class="v">'+(S.hot_fuse_count||0)+'</div></div>'+
-      '</div>'+
-      '<div class="rb-note">当前目标 <b>'+S.target+'</b>：信号截至 t-1 收盘产生、t 日执行，周频调仓。牛熊自适应闸门决定主/副引擎权重，极端过热（20日涨幅>20% 且高位回撤加速）触发熔断降至30%仓位 40 个交易日。</div>'+
-      bars+'</div>';
+  document.getElementById("signalAsOf").textContent='截至 '+S.as_of+' 收盘 · 下一交易日执行';
+  const bull=(S.market||S.regime||"").indexOf("牛")>=0;
+  document.getElementById("sigMarket").innerHTML=
+    '<span class="mkt '+(bull?"bull":"bear")+'">'+(S.market||S.regime)+'</span>'+
+    '<span class="sep">|</span><span>当前建议：<b>'+(bull?"进攻，抓成长":"防御，守价值")+'</b></span>'+
+    (S.hot_fuse_active?'<span class="pill warn">过热熔断生效中（仓位降至30%）</span>':'');
+
+  const eng=S.engines||{};
+  const order=['main','aggressive','blend'];
+  document.getElementById("signalCard").innerHTML=order.map(k=>{
+    const e=eng[k]; if(!e)return '';
+    const w=e.growth_weight||0;
+    const actCls=w>=0.95?'buy-growth':(w<=0.05?'buy-value':'mix');
+    const chg=e.last_change?('<b>'+e.last_change+'</b>（已持有 '+e.hold_days+' 个交易日）'):'—';
+    return '<div class="sigcard">'+
+      (k==='blend'&&S.hot_fuse_active?'<span class="sc-fuse">熔断中</span>':'')+
+      '<div class="sc-hd"><span class="sc-name">'+e.name+'</span>'+
+        '<span class="sc-act '+actCls+'">'+e.action+'</span></div>'+
+      '<div class="sc-target">'+e.target+'</div>'+
+      '<div class="sc-bar"><i style="width:'+(w*100).toFixed(1)+'%"></i><i class="v" style="width:'+((1-w)*100).toFixed(1)+'%"></i></div>'+
+      '<div class="sc-legend"><span>成长 '+(w*100).toFixed(0)+'%</span><span>价值 '+((1-w)*100).toFixed(0)+'%</span></div>'+
+      '<div class="sc-meta">上次调仓：'+chg+'<br>'+e.note+'</div>'+
+    '</div>';
+  }).join('');
+  document.getElementById("sigNote").innerHTML='<b>怎么读</b>：每个引擎给出「下一交易日该买什么」——成长=创业板ETF(159915)+科创50ETF(588000)，价值=红利低波ETF(512890)。'+
+    '仓位条从左到右为成长/价值占比；「上次调仓」显示最近一次换仓日期与已持有天数。三引擎信号各自独立计算，严格 T+1（信号截至当日收盘、次日执行、不偷看未来）。';
+
   const hf=S.hot_fuse_dates||[];
   document.getElementById("hotFuse").innerHTML=hf.length
     ? '<div class="pills">'+hf.map(d=>'<span class="pill warn">熔断 <b>'+d+'</b></span>').join("")+'</div><div class="note">过热熔断：市场短期极端过热时强制降杠杆，冷却期满自动恢复。全区间触发 '+ (S.hot_fuse_count||hf.length) +' 次，参数邻域平坦、样本外不衰减，但触发样本较少，外推需谨慎。</div>'

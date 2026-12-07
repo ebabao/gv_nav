@@ -141,36 +141,102 @@ def drawdown_series(nav):
     return [{'d': str(d.date()), 'v': round(float(v), 6)} for d, v in dd.items()]
 
 
-def latest_signal():
-    """最新调仓信号与持仓状态（来自组合版V4真实信号）。"""
-    gpx = b4.gpx
-    hot = b4.hot_signal()
-    # regime / 仓位取最后交易日
-    rd = v4.REG.reindex(DA).iloc[-1]
-    gp = v4.GP.reindex(DA).iloc[-1]
-    is_bull = bool(rd == 1)
-    target = '成长(创业板50%+科创50 50%)' if is_bull else ('价值(红利低波512890)' if not is_bull else '')
-    # 震荡期连续仓位 -> 描述
-    if not is_bull:
-        target = f'价值为主 + 成长连续仓位{gp:.0%}' if gp and gp > 0.05 else '价值(红利低波512890)'
-    # 触发次数按引擎真实逻辑: 熔断期内(he)不重复触发, 与 blend_v4.run 一致
-    hv = hot.reindex(DA).fillna(False).values
-    dates = DA
-    fuse_dates = []
-    he = -1
-    for j in range(len(dates)):
-        if j > he and hv[j]:
-            fuse_dates.append(str(dates[j].date()))
-            he = j + b4.HOLD
+def _describe_position(w):
+    """把日频成长仓位翻译成大白话调仓指令。"""
+    w = float(w)
+    if w >= 0.95:
+        return '全仓成长（创业板+科创50）', '买入并持有成长'
+    if w <= 0.05:
+        return '全仓价值（红利低波512890）', '买入并持有价值'
+    if w >= 0.6:
+        return f'成长为主（成长{w:.0%} / 价值{1-w:.0%}）', '加仓成长'
+    if w <= 0.4:
+        return f'价值为主（价值{1-w:.0%} / 成长{w:.0%}）', '以价值为主、成长小仓'
+    return f'均衡配置（成长{w:.0%} / 价值{1-w:.0%}）', '成长价值均衡'
+
+
+def _engine_signal(pos, name, note):
+    """给定某引擎的日频成长仓位序列，生成该引擎的最新调仓信号。"""
+    last = DA[-1]
+    w = float(pos.reindex(DA).iloc[-1])
+    target, action = _describe_position(w)
+    chg = pos.reindex(DA).diff().abs()
+    chg_dates = DA[chg > 0.01]
+    last_change = str(chg_dates[-1].date()) if len(chg_dates) else None
+    hold_days = len(DA) - DA.get_loc(pd.Timestamp(last_change)) if last_change else None
     return {
-        'as_of': str(DA[-1].date()),
-        'regime': '单边牛' if is_bull else '震荡/熊',
+        'name': name,
+        'growth_weight': round(w, 4),
+        'value_weight': round(1 - w, 4),
         'target': target,
-        'growth_weight': round(float(1.0 if is_bull else (gp or 0)), 4),
+        'action': action,
+        'last_change': last_change,
+        'hold_days': hold_days,
+        'note': note,
+    }
+
+
+def latest_signal():
+    """最新调仓信号 —— 主/副/组合三引擎各自的真实仓位与调仓指令。
+
+    所有仓位严格无前视 T+1：信号截至最后交易日收盘，下一交易日执行。
+    """
+    # 主引擎：精准版闸门仓位(0/1)，ffill 后再 shift(1) 与严格框架一致
+    from precision_strategy import build_precision_position
+    from strategy import build_price_panel
+    from strategy_v2 import compute_signals_v2
+    from backtest import calc_etf_returns
+    _p = build_price_panel()
+    _f = compute_signals_v2(_p)
+    _r = calc_etf_returns(_p)
+    _pp = build_precision_position(_p, _f, _r)
+    pos_main = _pp.reindex(DA, method='ffill').fillna(0).shift(1).fillna(0)
+
+    # 副引擎：牛市满仓成长，震荡期用连续动量仓位
+    rd = v4.REG.reindex(DA).fillna(0)
+    gp = v4.GP.reindex(DA).fillna(0).clip(0, 1)
+    pos_agg = pd.Series(np.where(rd == 1, 1.0, gp), index=DA)
+
+    # 组合版：副引擎之上叠加过热熔断(降仓至30%, 持续HOLD日, 熔断期内不重复触发)
+    hot = b4.hot_signal().reindex(DA).fillna(False)
+    hv = hot.values
+    he = -1
+    fuse_dates = []
+    in_fuse = []
+    for j in range(len(DA)):
+        if j > he and hv[j]:
+            fuse_dates.append(str(DA[j].date()))
+            he = j + b4.HOLD
+        in_fuse.append(j <= he)
+    cap = np.where(in_fuse, b4.CAP, 1.0)
+    pos_blend = pd.Series(pos_agg.values * cap, index=DA)
+
+    is_bull = bool(rd.iloc[-1] == 1)
+    as_of = str(DA[-1].date())
+    result = {
+        'as_of': as_of,
+        'market': '单边牛（成长占优）' if is_bull else '震荡/熊（价值防御）',
+        'regime': '单边牛' if is_bull else '震荡/熊',  # 兼容旧字段
+        'hot_fuse_active': bool(in_fuse[-1]),
         'hot_fuse_count': len(fuse_dates),
         'hot_fuse_dates': fuse_dates[-5:],
-        'engine': '组合版V4' if not is_bull else '组合版V4(牛市关阀)',
+        'engines': {
+            'main': _engine_signal(pos_main, STRATEGY_META['main']['name'],
+                                   '复刻研报买卖点，闸门0/1；上次切换后保持不变'),
+            'aggressive': _engine_signal(pos_agg, STRATEGY_META['aggressive']['name'],
+                                         '牛市满仓成长，震荡期按动量连续调仓'),
+            'blend': _engine_signal(pos_blend, STRATEGY_META['blend']['name'],
+                                    '副引擎之上叠加过热熔断（极端过热降至30%仓位）'),
+        },
     }
+    # 兼容旧版字段：默认展示组合版
+    b = result['engines']['blend']
+    result.update({
+        'target': b['target'],
+        'growth_weight': b['growth_weight'],
+        'engine': '组合版V4',
+    })
+    return result
 
 
 if __name__ == '__main__':

@@ -148,24 +148,33 @@ function renderYear(){
 
 function renderSignal(){
   const S=D.signal;
-  const gw=(S.growth_weight!==undefined)?S.growth_weight:null;
-  let bars='';
-  if(gw!==null){
-    bars=`<div class="wrow"><span>成长腿（159915+588000）</span><div class="wbar"><i style="width:${(gw*100).toFixed(1)}%"></i></div><span class="wval">${pct(gw,0)}</span></div>`+
-         `<div class="wrow"><span>价值腿（红利低波 512890）</span><div class="wbar bond"><i style="width:${((1-gw)*100).toFixed(1)}%"></i></div><span class="wval">${pct(1-gw,0)}</span></div>`;
-  }
-  const regimeCls=(S.regime||"").indexOf("牛")>=0?"up":"down";
-  document.getElementById("signalCard").innerHTML=
-    '<div class="rb"><div class="rb-hd"><span class="d">最新信号 · '+S.as_of+'</span>'+
-      '<span class="flag">'+S.target+'</span></div>'+
-      '<div class="rb-grid">'+
-        '<div class="rb-i"><div class="k">市场状态</div><div class="v '+regimeCls+'">'+S.regime+'</div></div>'+
-        '<div class="rb-i"><div class="k">执行引擎</div><div class="v">'+S.engine+'</div></div>'+
-        '<div class="rb-i"><div class="k">成长仓位</div><div class="v">'+(gw===null?"—":pct(gw,0))+'</div></div>'+
-        '<div class="rb-i"><div class="k">熔断触发次数</div><div class="v">'+(S.hot_fuse_count||0)+'</div></div>'+
-      '</div>'+
-      '<div class="rb-note">当前目标 <b>'+S.target+'</b>：信号截至 t-1 收盘产生、t 日执行，周频调仓。牛熊自适应闸门决定主/副引擎权重，极端过热（20日涨幅>20% 且高位回撤加速）触发熔断降至30%仓位 40 个交易日。</div>'+
-      bars+'</div>';
+  document.getElementById("signalAsOf").textContent='截至 '+S.as_of+' 收盘 · 下一交易日执行';
+  const bull=(S.market||S.regime||"").indexOf("牛")>=0;
+  document.getElementById("sigMarket").innerHTML=
+    '<span class="mkt '+(bull?"bull":"bear")+'">'+(S.market||S.regime)+'</span>'+
+    '<span class="sep">|</span><span>当前建议：<b>'+(bull?"进攻，抓成长":"防御，守价值")+'</b></span>'+
+    (S.hot_fuse_active?'<span class="pill warn">过热熔断生效中（仓位降至30%）</span>':'');
+
+  const eng=S.engines||{};
+  const order=['main','aggressive','blend'];
+  document.getElementById("signalCard").innerHTML=order.map(k=>{
+    const e=eng[k]; if(!e)return '';
+    const w=e.growth_weight||0;
+    const actCls=w>=0.95?'buy-growth':(w<=0.05?'buy-value':'mix');
+    const chg=e.last_change?('<b>'+e.last_change+'</b>（已持有 '+e.hold_days+' 个交易日）'):'—';
+    return '<div class="sigcard">'+
+      (k==='blend'&&S.hot_fuse_active?'<span class="sc-fuse">熔断中</span>':'')+
+      '<div class="sc-hd"><span class="sc-name">'+e.name+'</span>'+
+        '<span class="sc-act '+actCls+'">'+e.action+'</span></div>'+
+      '<div class="sc-target">'+e.target+'</div>'+
+      '<div class="sc-bar"><i style="width:'+(w*100).toFixed(1)+'%"></i><i class="v" style="width:'+((1-w)*100).toFixed(1)+'%"></i></div>'+
+      '<div class="sc-legend"><span>成长 '+(w*100).toFixed(0)+'%</span><span>价值 '+((1-w)*100).toFixed(0)+'%</span></div>'+
+      '<div class="sc-meta">上次调仓：'+chg+'<br>'+e.note+'</div>'+
+    '</div>';
+  }).join('');
+  document.getElementById("sigNote").innerHTML='<b>怎么读</b>：每个引擎给出「下一交易日该买什么」——成长=创业板ETF(159915)+科创50ETF(588000)，价值=红利低波ETF(512890)。'+
+    '仓位条从左到右为成长/价值占比；「上次调仓」显示最近一次换仓日期与已持有天数。三引擎信号各自独立计算，严格 T+1（信号截至当日收盘、次日执行、不偷看未来）。';
+
   const hf=S.hot_fuse_dates||[];
   document.getElementById("hotFuse").innerHTML=hf.length
     ? '<div class="pills">'+hf.map(d=>'<span class="pill warn">熔断 <b>'+d+'</b></span>').join("")+'</div><div class="note">过热熔断：市场短期极端过热时强制降杠杆，冷却期满自动恢复。全区间触发 '+ (S.hot_fuse_count||hf.length) +' 次，参数邻域平坦、样本外不衰减，但触发样本较少，外推需谨慎。</div>'
