@@ -8,7 +8,7 @@
 
 生成接口：
   meta.json / nav.json / overview.json / monthly.json / yearly.json /
-  signal.json / flow.json / drawdown.json / audit.json
+  signal.json / factor.json / flow.json / drawdown.json / audit.json
 """
 import os, sys, json, hashlib
 import datetime as dt
@@ -82,6 +82,9 @@ def build(data_fp='', sync_status='snapshot', fallback=False, fetch=None):
     sig = api.latest_signal()
     jwrite('signal.json', sig)
 
+    # --- factor: 九因子监控（最新打分/状态/信号统计/数据源抓取准确率） ---
+    jwrite('factor.json', api.factor_monitor())
+
     # --- flow: 调仓流水（三引擎历史有效调仓，按日期倒序） ---
     flow_rows = api.rebalance_log()
     flow = {
@@ -103,6 +106,7 @@ def build(data_fp='', sync_status='snapshot', fallback=False, fetch=None):
         'monthly': monthly,
         'yearly': yearly,
         'signal': sig,
+        'factor': api.factor_monitor(),
         'flow': flow,
         'drawdown': {'blend': api.drawdown_series(navs['blend'])},
     }

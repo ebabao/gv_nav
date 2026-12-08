@@ -262,6 +262,146 @@ def rebalance_log(threshold=0.05):
     return rows
 
 
+# 因子监控元数据：名称 / 打分规则 / 数据源 / 复刻状态 / 频率
+# 全部为客观描述，准确率由 _source_quality() 真实计算，不编造。
+FACTOR_META = {
+    'f_price_mom':       {'name': '价格动量', 'rule': '成长/价值20日超额收益方向：上行+1、下行-1',
+                          'src': '国证成长(399006)/价值(000922)日线 · 新浪', 'status': '忠实复刻',
+                          'file': 'growth_idx', 'date': 'date', 'fmt': None,
+                          'cols': ['close', 'amount'], 'freq': 'd'},
+    'f_turnover_mom':    {'name': '成交额动量', 'rule': '成长成交额占比的20日变动方向：提升+1、下降-1',
+                          'src': '成长/价值指数成交额 · baostock', 'status': '忠实复刻',
+                          'file': 'cyb_idx_amt', 'date': 'date', 'fmt': None,
+                          'cols': ['close', 'amount'], 'freq': 'd'},
+    'f_main_force':      {'name': '主力资金', 'rule': '成长超大单净流入占比的月度变动方向：流入成长+1、流入价值-1；滞后1期',
+                          'src': '创业板(399006)/中证红利(000922)超大单净流入 · 东财', 'status': '真实补齐',
+                          'file': 'fundflow_growth_monthly', 'date': 'ym', 'fmt': '%Y-%m',
+                          'cols': ['super_net_yi'], 'freq': 'm'},
+    'f_margin':          {'name': '融资余额', 'rule': '沪市融资余额周度变化方向：上升+1(风险偏好高)、下降-1；代理指标',
+                          'src': '沪市融资余额 · 上交所', 'status': '代理实现',
+                          'file': 'margin_sse', 'date': 'date', 'fmt': '%Y%m%d',
+                          'cols': ['融资余额'], 'freq': 'w'},
+    'f_net_profit':      {'name': '净利润增速', 'rule': '成长-价值净利润增速差的变动方向：改善+1、恶化-1；年报次年5月才可用',
+                          'src': '创业板/300价值年度归母净利润 · 通达信', 'status': '真实补齐',
+                          'file': 'index_dividend_growth', 'date': '年度', 'fmt': None,
+                          'cols': ['归母净利润_元'], 'freq': 'y'},
+    'f_dividend_yield':  {'name': '股息率', 'rule': '价值/成长股息比的60月分位：>0.5→-1(价值)、<0.5→+1(成长)；滞后1期',
+                          'src': '创业板/300价值月度股息率 · 通达信', 'status': '真实补齐',
+                          'file': 'dividend_panel', 'date': None, 'fmt': None,
+                          'cols': ['div_yield_ratio'], 'freq': 'm'},
+    'f_ppi_cpi':         {'name': 'PPI-CPI分位', 'rule': 'PPI-CPI的60月分位差滞回状态：高位→-1(价值)、低位→+1(成长)；滞后1期',
+                          'src': 'PPI/CPI同比 · 宏观EDB(滞回修正v2)', 'status': '修正v2',
+                          'file': 'macro_clean', 'date': 'ym', 'fmt': '%Y-%m',
+                          'cols': ['ppi_yoy', 'cpi_yoy'], 'freq': 'm'},
+    'f_fixed_investment': {'name': '固定资产投资', 'rule': '固投完成额累计同比变动方向取负：下行+1(宽松预期)、上行-1；滞后1期',
+                          'src': 'M0000273固投累计同比 · 万得EDB', 'status': '真实补齐',
+                          'file': 'fai_total', 'date': 'ym', 'fmt': '%Y-%m',
+                          'cols': ['fai_ytd_yoy'], 'freq': 'm'},
+    'f_m1_m2':           {'name': 'M1-M2分位', 'rule': 'M1-M2的60月分位差滞回状态：高位→+1(流动性宽松/成长)、低位→-1；滞后1期',
+                          'src': 'M1/M2同比 · 宏观EDB(滞回修正v2)', 'status': '修正v2',
+                          'file': 'macro_clean', 'date': 'ym', 'fmt': '%Y-%m',
+                          'cols': ['m1_yoy', 'm2_yoy'], 'freq': 'm'},
+}
+
+# 各频率"正常发布节奏内"的滞后周期数（在此范围内时效记满分，超期才线性折算）
+# 宏观月频数据当月中旬发布上月值、年度年报次年5月公布，故 m=2月、y=1年属正常
+_FREQ_NORM_LAG = {'d': 3, 'w': 2, 'm': 2, 'y': 1}
+
+
+def _lag_periods(latest, as_of, freq):
+    """滞后周期数：日->天, 周->周, 月->月, 年->年。"""
+    if freq == 'd':
+        return (as_of - latest).days
+    if freq == 'w':
+        return (as_of - latest).days / 7.0
+    if freq == 'm':
+        return (as_of.year - latest.year) * 12 + (as_of.month - latest.month)
+    return as_of.year - latest.year  # y
+
+
+def _source_quality(meta, as_of):
+    """数据源抓取质量：字段完整率 + 时效性 -> 综合准确率(0~100)，全部真实计算。
+
+    时效性按"相对正常发布节奏的滞后周期数"判断：月频数据最新到上月/上上月、
+    年报最新到去年，都属正常，记满分；超出容忍范围才按超出比例线性折算。
+    """
+    df = pd.read_csv(os.path.join(ENGINE_DIR, 'data', meta['file'] + '.csv'))
+    cols = [c for c in meta['cols'] if c in df.columns]
+    # 完整率用全部行；"最新数据"取关键字段非空的最新行（剔除未公布的空年报）
+    completeness = float(df[cols].notna().all(axis=1).mean()) if cols else 1.0
+    valid = df[df[cols].notna().all(axis=1)] if cols else df
+    dcol = meta['date']
+    if dcol and dcol in df.columns:
+        raw = valid[dcol].astype(str)
+    elif dcol is None and len(df.columns):
+        raw = valid.iloc[:, 0].astype(str)
+    else:
+        raw = pd.Series(dtype=str)
+    try:
+        if meta['fmt']:
+            dt = pd.to_datetime(raw, format=meta['fmt'], errors='coerce')
+        elif dcol == '年度':
+            dt = pd.to_datetime(raw + '-12-31', errors='coerce')
+        else:
+            dt = pd.to_datetime(raw, errors='coerce')
+        latest = pd.Timestamp(dt.dropna().max())
+    except Exception:
+        latest = pd.NaT
+    as_of_ts = pd.Timestamp(as_of)
+    norm = _FREQ_NORM_LAG[meta['freq']]
+    if latest == latest:
+        lag_p = _lag_periods(latest, as_of_ts, meta['freq'])
+        lag_p = max(0.0, float(lag_p))
+        lag_days = int((as_of_ts - latest).days)
+        # 滞后在正常发布节奏内 -> 100%；超出部分按 (norm/(norm+超出)) 平滑衰减
+        timeliness = 1.0 if lag_p <= norm else norm / (norm + (lag_p - norm))
+    else:
+        lag_days, timeliness = None, 0.0
+    accuracy = round(100 * (0.6 * completeness + 0.4 * timeliness), 1)
+    return {
+        'completeness': round(completeness * 100, 1),
+        'latest': str(latest.date()) if latest == latest else None,
+        'lag_days': lag_days,
+        'timeliness': round(timeliness * 100, 1),
+        'accuracy': accuracy,
+    }
+
+
+def factor_monitor():
+    """因子监控：九因子最新打分/状态 + 信号统计 + 数据源抓取准确率。"""
+    from strategy_v2 import compute_signals_v2
+    from strategy import build_price_panel
+    panel = build_price_panel()
+    fac = compute_signals_v2(panel)
+    as_of = str(panel.index[-1].date())
+    total_days = len(fac)
+    items = []
+    for key, meta in FACTOR_META.items():
+        s = fac[key].dropna() if key in fac.columns else pd.Series(dtype=float)
+        nz = s[s != 0]
+        last = float(fac[key].iloc[-1]) if key in fac.columns and len(fac) else 0.0
+        score = int(np.sign(last)) if last == last else 0
+        state = {1: '看多成长', -1: '看多价值', 0: '无明确信号'}[score]
+        coverage = round(len(nz) / total_days * 100, 1) if total_days else 0.0
+        flips = int((nz.diff() != 0).sum()) if len(nz) else 0
+        quality = _source_quality(meta, as_of)
+        items.append({
+            'key': key, 'name': meta['name'], 'rule': meta['rule'],
+            'src': meta['src'], 'status': meta['status'], 'freq': meta['freq'],
+            'score': score, 'state': state,
+            'coverage': coverage, 'flips': flips,
+            **quality,
+        })
+    valid = [x['accuracy'] for x in items]
+    overall = round(sum(valid) / len(valid), 1) if valid else 0.0
+    return {
+        'as_of': as_of,
+        'overall_accuracy': overall,
+        'method': '抓取准确率 = 0.6×关键字段完整率 + 0.4×时效性；时效性按各频率正常发布节奏(d=3天/w=2周/m=2月/y=1年)内的滞后记满分、超期按超出比例折算。信号覆盖/翻转次数为因子面板客观统计。',
+        'factors': items,
+    }
+
+
 def latest_signal():
     """最新调仓信号 —— 主/副/组合三引擎各自的真实仓位与调仓指令。
 

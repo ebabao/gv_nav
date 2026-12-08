@@ -224,7 +224,7 @@ footer{color:#8a99ab;font-size:12px;text-align:center;padding:26px 0 8px;margin-
 <div class="navlinks" id="navlinks">
 <a href="#overview" class="on">绩效概览</a><a href="#equity">净值走势</a>
 <a href="#pit">爬坑体验</a><a href="#monthly">月度收益</a>
-<a href="#yearly">年度表现</a><a href="#signal">信号与仓位</a><a href="#about">策略说明</a>
+<a href="#yearly">年度表现</a><a href="#signal">信号与仓位</a><a href="#factor">因子监控</a><a href="#about">策略说明</a>
 </div>
 <div class="live" id="live"><i></i><span id="liveText">接口加载中</span></div>
 </div></nav>
@@ -261,7 +261,25 @@ footer{color:#8a99ab;font-size:12px;text-align:center;padding:26px 0 8px;margin-
 #flowBody .eng-main{color:#8a99ab}
 #flowBody .eng-agg{color:#2c5282}
 #flowBody .eng-blend{color:var(--up,#d93025);font-weight:700}
-@media(max-width:820px){.sig-grid{grid-template-columns:1fr}}
+.fac-kpis{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.fac-kpi{flex:1;min-width:130px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:#fff}
+.fac-kpi .k{font-size:12px;color:var(--mut)}
+.fac-kpi .v{font-size:22px;font-weight:700;margin-top:2px}
+.fac-kpi .v small{font-size:12px;font-weight:400;color:var(--mut)}
+.fac-tb td{vertical-align:middle}
+.fac-score{font-weight:700;font-size:15px}
+.fac-score.g{color:var(--up,#d93025)}.fac-score.v{color:var(--down,#0f9d58)}.fac-score.n{color:var(--mut)}
+.fac-badge{font-size:10px;padding:2px 7px;border-radius:20px;white-space:nowrap}
+.fac-badge.faith{background:#e6f4ea;color:#0f9d58}
+.fac-badge.real{background:#e8f0fe;color:#2563eb}
+.fac-badge.proxy{background:#fff4e0;color:#b8860b}
+.fac-acc{display:flex;align-items:center;gap:6px}
+.fac-acc .bar{width:54px;height:6px;border-radius:4px;background:#eef1f5;overflow:hidden;flex:none}
+.fac-acc .bar i{display:block;height:100%;background:linear-gradient(90deg,#81c784,#0f9d58)}
+.fac-acc .bar i.low{background:linear-gradient(90deg,#ffb74d,#b8860b)}
+.fac-rule{font-size:12px;color:var(--txt,#1a2a3a);line-height:1.5;min-width:230px}
+.fac-src{font-size:11px;color:var(--mut);line-height:1.5}
+@media(max-width:820px){.sig-grid{grid-template-columns:1fr}.fac-kpis{display:block}.fac-kpi{margin-bottom:8px}}
 </style>
 <div class="wrap">
 <section class="sec" id="overview">
@@ -340,6 +358,19 @@ footer{color:#8a99ab;font-size:12px;text-align:center;padding:26px 0 8px;margin-
 <th>运行批次</th><th>状态</th><th>数据指纹</th><th>净值截至</th><th>步骤</th><th>备注</th>
 </tr></thead><tbody id="auditBody"></tbody></table></div>
 <div class="body"><div class="note">数据指纹未变化时同步自动幂等跳过；失败时自动回退上一版接口并如实记录，不编造数据。每日北京时间 06:00 自动同步，看门狗每 4 小时巡检。</div></div>
+</div>
+</section>
+<section class="sec" id="factor">
+<h2>因子监控 · 打分与数据质量</h2>
+<div class="card"><h3>监控总览 <span class="rb-count" id="factorAsOf"></span></h3>
+<div class="body"><div class="fac-kpis" id="facKpis"></div>
+<div class="note" id="facNote"></div></div></div>
+<div class="card" style="margin-top:14px"><h3>九因子打分明细</h3>
+<div class="tw"><table class="rbtable fac-tb"><thead><tr>
+<th>因子</th><th>最新打分</th><th>信号方向</th><th>复刻状态</th>
+<th>打分规则</th><th>数据源</th><th>信号覆盖</th><th>翻转</th><th>最新数据</th><th>抓取准确率</th>
+</tr></thead><tbody id="factorBody"></tbody></table></div>
+<div class="body"><div class="note">「最新打分」+1=看多成长、-1=看多价值、0=无明确信号；打分来自主引擎同一套九因子面板（严格 T+1、滞后1期避免未来函数）。「抓取准确率」=0.6×关键字段完整率+0.4×时效性，时效性按各数据源正常发布节奏判断，全部由源数据真实计算、未编造。低频宏观/年度数据的覆盖率天然较低，不代表数据缺失。</div></div>
 </div>
 </section>
 <section class="sec" id="about">
@@ -604,6 +635,38 @@ function downloadFlow(){
   setTimeout(()=>URL.revokeObjectURL(url),0);
 }
 
+function renderFactor(){
+  const F=D.factor||{}, fs=F.factors||[];
+  if(!fs.length){document.getElementById('factorBody').innerHTML='<tr><td colspan="10" class="rb-empty">因子数据加载中或暂不可用</td></tr>';return;}
+  document.getElementById('factorAsOf').textContent='截至 '+(F.as_of||'—')+' · 与主引擎同源';
+  const bull=fs.filter(x=>x.score>0).length, bear=fs.filter(x=>x.score<0).length, neu=fs.filter(x=>x.score===0).length;
+  const acc=F.overall_accuracy??'—';
+  document.getElementById('facKpis').innerHTML=
+    '<div class="fac-kpi"><div class="k">综合抓取准确率</div><div class="v '+(acc>=90?'up':(acc>=75?'':'down'))+'">'+acc+'<small>%</small></div></div>'+
+    '<div class="fac-kpi"><div class="k">看多成长 (+1)</div><div class="v up">'+bull+'<small> / '+fs.length+' 因子</small></div></div>'+
+    '<div class="fac-kpi"><div class="k">看多价值 (-1)</div><div class="v down">'+bear+'<small> / '+fs.length+' 因子</small></div></div>'+
+    '<div class="fac-kpi"><div class="k">无明确信号 (0)</div><div class="v">'+neu+'<small> 因子</small></div></div>';
+  document.getElementById('facNote').innerHTML='多空票数：<b class="up">'+bull+' 票成长</b> vs <b class="down">'+bear+' 票价值</b>'+
+    '（中性 '+neu+' 票不参与投票）。主引擎对九因子<b>等权平均取符号</b>，再经价格动量闸门、1周确认、MA40 趋势过滤得到仓位。'+
+    '抓取口径：'+(F.method||'—');
+  const badge=x=>{const c=x==='忠实复刻'?'faith':(x==='真实补齐'?'real':'proxy');return '<span class="fac-badge '+c+'">'+x+'</span>';};
+  document.getElementById('factorBody').innerHTML=fs.map(x=>{
+    const sc=x.score>0?'g':(x.score<0?'v':'n');
+    const st=x.score>0?'看多成长':(x.score<0?'看多价值':'中性');
+    const a=x.accuracy??0, low=a<75;
+    return '<tr class="fac-tb"><td><b>'+x.name+'</b></td>'+
+      '<td><span class="fac-score '+sc+'">'+(x.score>0?'+1':(x.score<0?'-1':'0'))+'</span></td>'+
+      '<td class="'+sc+'">'+st+'</td>'+
+      '<td>'+badge(x.status)+'</td>'+
+      '<td class="fac-rule">'+x.rule+'</td>'+
+      '<td class="fac-src">'+x.src+'</td>'+
+      '<td class="fac-src">'+x.coverage+'%</td>'+
+      '<td class="fac-src">'+x.flips+'</td>'+
+      '<td class="fac-src">'+(x.latest||'—')+'</td>'+
+      '<td><div class="fac-acc"><div class="bar"><i class="'+(low?'low':'')+'" style="width:'+a+'%"></i></div><b>'+a+'%</b></div></td></tr>';
+  }).join('');
+}
+
 function renderAudit(){
   const runs=(D.audit&&D.audit.runs)||[];
   document.getElementById("auditCount").textContent='共 '+runs.length+' 条 · 最近在前';
@@ -617,17 +680,17 @@ function renderAbout(){
   document.getElementById("aboutBody").innerHTML=
     '<p><strong>'+D.meta.name+'</strong>：'+D.meta.price_convention+'。</p>'+
     '<p>成长/价值两腿周频轮动：T 日收盘产生信号、T+1 执行，严格零前视。主引擎复刻研报买卖点（价格动量闸门+1周确认+MA40趋势过滤）；副引擎V4 牛市满仓+连续动量仓位+成长腿强势集中；组合版V4 在副引擎之上叠加极端过热熔断。</p>'+
-    '<h3>九因子投票体系</h3><ul>'+
-    '<li><b>价格动量</b>：多周期涨幅相对强弱</li>'+
-    '<li><b>成交额动量</b>：两腿成交额趋势对比（baostock 数据）</li>'+
-    '<li><b>主力/超大单资金流</b>：东方财富逐月资金流</li>'+
-    '<li><b>融资余额</b>：上交所融资情绪倾向</li>'+
-    '<li><b>净利润增速</b>：风格相对盈利动能</li>'+
-    '<li><b>股息率</b>：价值腿防御属性度量</li>'+
-    '<li><b>PPI-CPI 剪刀差</b>：宏观利润环境</li>'+
-    '<li><b>固定资产投资</b>：经济周期位置</li>'+
-    '<li><b>M1-M2 剪刀差</b>：流动性活化程度</li>'+
-    '</ul>'+
+    '<h3>主引擎 · 九因子打分逻辑</h3>'+
+    '<p>每个因子打 <b>+1（看多成长）/ -1（看多价值）/ 0（无明确信号）</b>；0 视为无信号、不参与投票。月频/年度因子滞后1期映射到日频，避免未来函数。各因子规则如下（与主引擎同源，实时打分见「因子监控」页）：</p>'+
+    '<ul>'+((D.factor&&D.factor.factors)||[]).map(x=>'<li><b>'+x.name+'</b>（'+x.status+'）：'+x.rule+'</li>').join('')+'</ul>'+
+    '<h3>从打分到仓位</h3><ol>'+
+    '<li><b>周频聚合</b>：日频因子取每周最后一个交易日，零值剔除不投票。</li>'+
+    '<li><b>等权平均</b>：九因子取均值 <code>score</code>，符号 <code>sign(score)</code> 定方向（>+0 成长 / <0 价值）。主引擎用等权平均，不用动态赋权。</li>'+
+    '<li><b>价格动量闸门</b>：综合信号须与价格动量因子同向，否则置 0——多数票但不顺价格趋势就不动，这是对齐研报买卖点的关键。</li>'+
+    '<li><b>1周确认</b>：信号转向的次周一才执行（研报 4/10 信号→4/13 买入的节奏）。</li>'+
+    '<li><b>MA40 趋势过滤</b>：成长指数跌破 40 周均线即强制价值，对应研报 7/06 卖点。</li>'+
+    '<li><b>仓位映射 + T+1</b>：+1→成长仓位1，-1/0→价值仓位0，随后 shift(1)，信号截至当日收盘、次日执行。</li>'+
+    '</ol>'+
     '<h3>风控机制</h3><ul>'+
     '<li><b>牛熊自适应闸门</b>：Kaufman 效率比判别单边/震荡，fit 门控切换引擎</li>'+
     '<li><b>cooldown 回撤断路器</b>：回撤超阈值进入冷却期强制避险</li>'+
@@ -639,7 +702,7 @@ function renderAbout(){
 async function loadData(){
   const base='data/';
   const opt={cache:'no-store'};
-  const [meta,nav,mon,yr,sig,dd,audit,flow]=await Promise.all([
+  const [meta,nav,mon,yr,sig,dd,audit,flow,factor]=await Promise.all([
     fetch(base+'meta.json',opt).then(r=>r.json()),
     fetch(base+'nav.json',opt).then(r=>r.json()),
     fetch(base+'monthly.json',opt).then(r=>r.json()),
@@ -647,9 +710,10 @@ async function loadData(){
     fetch(base+'signal.json',opt).then(r=>r.json()),
     fetch(base+'drawdown.json',opt).then(r=>r.json()),
     fetch(base+'audit.json',opt).then(r=>r.json()).catch(()=>({runs:[]})),
-    fetch(base+'flow.json',opt).then(r=>r.json()).catch(()=>({rows:[]}))
+    fetch(base+'flow.json',opt).then(r=>r.json()).catch(()=>({rows:[]})),
+    fetch(base+'factor.json',opt).then(r=>r.json()).catch(()=>({factors:[]}))
   ]);
-  D={meta,dates:nav.dates,nav:nav,heat:mon,years:yr,signal:sig,dd:dd.blend.map(x=>x.v),audit,flow};
+  D={meta,dates:nav.dates,nav:nav,heat:mon,years:yr,signal:sig,dd:dd.blend.map(x=>x.v),audit,flow,factor};
   // 同步状态：audit 最近一条
   const lastRun=(audit.runs&&audit.runs[0])||{};
   const stale=(()=>{if(!lastRun.run_id)return true;
@@ -669,7 +733,7 @@ async function loadData(){
     document.getElementById('hb_sub').innerHTML='九因子投票 × 牛熊自适应闸门 × 过热熔断 '+meta.version+' —— 累计 <b>'+pct(full.total)+
       '</b> · 年化 <b>'+pct(full.ann)+'</b> · 最大回撤 <b>'+pct(full.mdd)+'</b>';
   }catch(e){}
-  renderKpis();renderEquity();renderPit();renderHeat();renderYear();renderSignal();renderFlow();renderAudit();renderAbout();
+  renderKpis();renderEquity();renderPit();renderHeat();renderYear();renderSignal();renderFlow();renderFactor();renderAudit();renderAbout();
 }
 let D=null;
 document.getElementById('refreshBtn').addEventListener('click',loadData);
