@@ -230,14 +230,14 @@ def _rebalance_action(old, new):
 
 
 def rebalance_log(threshold=0.05):
-    """调仓流水：三引擎每次有效成长仓位变动(绝对变化>=threshold)记一条，
-    按日期倒序（最近在前）、同日按 主/副/组合 排列。
+    """调仓流水：主引擎、组合版每次有效成长仓位变动(绝对变化>=threshold)记一条，
+    按日期倒序（最近在前）、同日按 主/组合 排列。副引擎V4不纳入流水。
 
     threshold 默认 5%：过滤连续动量仓位的日内噪音，保留真实调仓动作。
     """
     pos = _engine_positions()
     rows = []
-    order = ['main', 'aggressive', 'blend']
+    order = ['main', 'blend']
     for k in order:
         s = pos[k]
         prev = None
