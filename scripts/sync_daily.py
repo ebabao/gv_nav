@@ -64,6 +64,31 @@ def prev_fp():
     return ''
 
 
+def fetch_step(mode):
+    """[1.5] 增量拉取行情(多源备用)。失败不致命：回退用旧数据继续回放，如实记录。"""
+    if mode != 'live':
+        log('  snapshot模式：跳过网络拉取(仅重建接口)')
+        return {'skipped': True, 'reason': 'snapshot模式'}
+    import subprocess
+    script = os.path.join(BASE, 'scripts', 'fetch_data.py')
+    try:
+        r = subprocess.run([sys.executable, script], capture_output=True, text=True, timeout=900)
+        log(f'  拉取脚本 rc={r.returncode}')
+        p = os.path.join(DATA, 'fetch_status.json')
+        if os.path.exists(p):
+            rep = json.load(open(p, encoding='utf-8'))
+            s = rep.get('summary', {})
+            log(f"  拉取结果: 新增{s.get('ok',0)} 已最新{s.get('current',0)} "
+                f"源失败{s.get('fail',0)} 全链跳过{s.get('skip',0)}")
+            return {'summary': s, 'rc': r.returncode, 'run_id': rep.get('run_id')}
+        tail = (r.stderr or r.stdout or '')[-200:]
+        log(f'  ⚠ 无 fetch_status.json，回退用旧数据: {tail}')
+        return {'rc': r.returncode, 'error': tail}
+    except Exception as e:
+        log(f'  ⚠ 拉取异常(回退用旧数据): {e}')
+        return {'error': str(e)[:160]}
+
+
 def audit(status, fp, as_of, steps_done, reason=''):
     p = os.path.join(DATA, 'audit.json')
     a = {'runs': []}
@@ -105,6 +130,10 @@ def main():
         audit('fallback', prev_fp(), '', 1, str(e))
         return 1
 
+    # [1.5] 增量拉取行情(多源备用) —— 先拉数再算指纹
+    log('[1.5] 增量拉取行情(多源备用+自动降级)')
+    fetch_info = fetch_step(args.mode)
+
     # [2/6] 指纹
     log('[2/6] 数据指纹计算')
     fp = data_fingerprint()
@@ -122,7 +151,7 @@ def main():
     sys.path.insert(0, os.path.join(BASE, 'scripts'))
     try:
         import feed
-        meta = feed.build(data_fp=fp, sync_status=args.mode)
+        meta = feed.build(data_fp=fp, sync_status=args.mode, fetch=fetch_info)
     except Exception as e:
         log(f'  ❌ 回放/生成失败: {e}, 回退保留上一版')
         audit('fallback', fp, '', 3, str(e))
