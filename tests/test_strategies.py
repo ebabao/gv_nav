@@ -41,9 +41,10 @@ class TestStrategyBaseline(unittest.TestCase):
         """三策略净值长度一致、同起止（口径统一）。"""
         lengths = {k: len(v) for k, v in self.navs.items()}
         self.assertEqual(len(set(lengths.values())), 1, f'净值长度不一致: {lengths}')
+        # 结束日动态对齐数据面板最后交易日（数据更新后不再手改断言）
         for k, v in self.navs.items():
             self.assertEqual(str(v.index[0].date()), '2011-01-04')
-            self.assertEqual(str(v.index[-1].date()), '2026-12-04')
+            self.assertEqual(str(v.index[-1].date()), api.END_DEFAULT)
 
     def test_04_nav_sanity(self):
         """净值恒正、无NaN。"""

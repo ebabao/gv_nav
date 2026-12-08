@@ -30,7 +30,9 @@ from strict_framework import GR, GP_CLEAN, DA, metrics as calc_metrics
 
 SCHEMA = 'growth-value-rotation-nav/v1'
 START_DEFAULT = '2011-01-01'
-END_DEFAULT = '2026-12-04'
+# 结束日动态取数据面板最后交易日(DA 来自 strict_framework，随数据更新自动前移)，
+# 不再硬编码；避免行情补齐后净值仍卡在旧日期。
+END_DEFAULT = str(pd.Timestamp(DA[-1]).date())
 
 STRATEGY_META = {
     'main':       {'name': '主引擎·精准版', 'short': '主引擎',

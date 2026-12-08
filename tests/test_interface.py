@@ -20,7 +20,10 @@ class TestDataInterface(unittest.TestCase):
         with open(os.path.join(DATA,'meta.json'), encoding='utf-8') as _f:
             m = json.load(_f)
         self.assertEqual(m['schema'], 'growth-value-rotation-nav/v1')
-        self.assertEqual(m['as_of'], '2026-12-04')
+        # as_of 动态对齐 nav 最后交易日（数据更新后不再手改断言）
+        with open(os.path.join(DATA,'nav.json'), encoding='utf-8') as _nf:
+            nav = json.load(_nf)
+        self.assertEqual(m['as_of'], nav['dates'][-1])
         self.assertIn('main', m['strategies'])
 
     def test_03_nav_alignment(self):
