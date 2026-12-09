@@ -98,6 +98,24 @@ def build(data_fp='', sync_status='snapshot', fallback=False, fetch=None):
     # --- drawdown: 组合版回撤水下面积 ---
     jwrite('drawdown.json', {'blend': api.drawdown_series(navs['blend'])})
 
+    # --- aligned: 研报对齐版(选项1)对照数据, 纯增量不影响现有三引擎 ---
+    aligned = None
+    try:
+        a = api.aligned_engine('2026-01-01', api.END_DEFAULT)
+        aligned = {
+            'name': a['name'], 'desc': a['desc'],
+            'dates': [str(d.date()) for d in a['nav'].index],
+            'nav': [round(float(v), 6) for v in a['nav'].values],
+            'latest': a['latest'],
+            'perf': a['perf'],
+            'switches_2026': a['switches_2026'],
+        }
+        jwrite('aligned.json', aligned)
+    except Exception as e:
+        # 对齐版依赖周频资金数据; 缺失时跳过, 不影响主看板
+        aligned = {'error': str(e)}
+        jwrite('aligned.json', aligned)
+
     # --- bundle.js: 数据内联为JS变量, 供 file:// 直接打开(不受CORS限制) ---
     bundle = {
         'meta': meta,
@@ -109,6 +127,7 @@ def build(data_fp='', sync_status='snapshot', fallback=False, fetch=None):
         'factor': api.factor_monitor(),
         'flow': flow,
         'drawdown': {'blend': api.drawdown_series(navs['blend'])},
+        'aligned': aligned,
     }
     with open(os.path.join(DATA, 'bundle.js'), 'w', encoding='utf-8') as f:
         f.write('window.GV_DATA=' + json.dumps(bundle, ensure_ascii=False, separators=(',', ':')) + ';')

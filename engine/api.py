@@ -441,6 +441,40 @@ def latest_signal():
     return result
 
 
+def aligned_engine(start=START_DEFAULT, end=END_DEFAULT):
+    """研报对齐版(选项1)独立接口 —— 不改现有三引擎, 供对照/看板按需取用。
+
+    返回: nav(区间归一化净值), latest(最新执行仓位信号), perf(全区间与区间绩效),
+          switches_2026(2026买卖点)。逻辑见 engine/research_aligned.py。
+    """
+    import research_aligned as ra
+    from backtest import calc_etf_returns as _cet
+    from optimize import run_core as _rc
+    panel = ra.build_price_panel()
+    ret = _cet(panel)
+    pos, wf, score = ra.build_position(panel, ret)
+    r_full = _rc(panel, ret, pos, START_DEFAULT, END_DEFAULT)
+    nav = r_full['nav']
+    m = (nav.index >= pd.Timestamp(start)) & (nav.index <= pd.Timestamp(end))
+    nav_seg = nav[m]
+    nav_seg = nav_seg / nav_seg.iloc[0] if len(nav_seg) else nav_seg
+    r_seg = _rc(panel, ret, pos, start, end)
+    ls = ra.latest_signal(panel, ret)
+    chg = r_seg['target'][r_seg['target'].diff() != 0] if '2026' in str(start) else None
+    return {
+        'name': '研报对齐版',
+        'desc': '纯九因子投票(周频资金+价格10日+股息水平+PPI-v2), 无闸门无MA40, 严格T+1',
+        'nav': nav_seg,
+        'latest': ls,
+        'perf': {
+            'full': {'ann': r_full['ann'], 'mdd': r_full['mdd'], 'sharpe': r_full['sharpe']},
+            'segment': {'ann': r_seg['ann'], 'mdd': r_seg['mdd'], 'sharpe': r_seg['sharpe']},
+        },
+        'switches_2026': ([{'date': d.strftime('%Y-%m-%d'), 'growth': int(q) == 1}
+                           for d, q in chg.items()] if chg is not None else []),
+    }
+
+
 if __name__ == '__main__':
     import json
     navs = get_all_nav()
