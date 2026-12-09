@@ -7,8 +7,10 @@ sys.path.insert(0, os.path.join(BASE, 'engine'))
 import api
 
 # 冻结基线（来自已交付报告，严格无前视T+1口径）
+# 主引擎已于 2026-12 扶正为研报对齐版（周频九因子投票，无闸门无MA40），基线随之更新；
+# 副引擎V4 / 组合版V4 未改动，基线保持不变。
 BASELINE = {
-    'main':       {'cagr': 0.1451, 'mdd': -0.3147, 'sharpe': 0.71, 'final': 8.56},
+    'main':       {'cagr': 0.1585, 'mdd': -0.4313, 'sharpe': 0.73, 'final': 10.30},
     'aggressive': {'cagr': 0.2014, 'mdd': -0.2251, 'sharpe': 1.06, 'final': 18.30},
     'blend':      {'cagr': 0.2078, 'mdd': -0.1792, 'sharpe': 1.10, 'final': 19.92},
 }

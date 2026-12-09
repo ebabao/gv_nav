@@ -35,21 +35,44 @@ START_DEFAULT = '2011-01-01'
 END_DEFAULT = str(pd.Timestamp(DA[-1]).date())
 
 STRATEGY_META = {
-    'main':       {'name': '主引擎·精准版', 'short': '主引擎',
-                   'desc': '复刻研报买卖点，闸门0/1，严格T+1'},
+    'main':       {'name': '主引擎·研报对齐版', 'short': '主引擎',
+                   'desc': '九因子周频投票（周频真实资金+价格10日+股息水平），无闸门无MA40，严格T+1'},
     'aggressive': {'name': '副引擎V4·积极版', 'short': '副引擎V4',
                    'desc': '牛市满仓+连续动量仓位+集中持仓，严格T+1'},
     'blend':      {'name': '组合版V4·过热熔断', 'short': '组合版V4',
                    'desc': '副引擎V4+过热熔断，收益回撤双超，严格T+1'},
 }
 
+# 主引擎已扶正为研报对齐版（research_aligned）。全区间日频仓位/净值同源缓存，
+# 供 _nav_main 与 _engine_positions 复用，确保净值/信号/调仓流水完全同源一致。
+_MAIN_CACHE = {}
+def _main_series():
+    """研报对齐版的全区间日频数据：target(目标仓位)/hold(实际持仓T+1)/nav(净值)。"""
+    if 'ready' not in _MAIN_CACHE:
+        import research_aligned as ra
+        from backtest import calc_etf_returns as _cet
+        from optimize import run_core as _rc
+        _panel = ra.build_price_panel()
+        _ret = _cet(_panel)
+        _pos_w, _, _ = ra.build_position(_panel, _ret)
+        _end = str(pd.Timestamp(_panel.index[-1]).date())
+        _r = _rc(_panel, _ret, _pos_w, START_DEFAULT, _end)
+        _target = _r['target']
+        _MAIN_CACHE.update({
+            'ready': True,
+            'target': _target,
+            'hold': _target.shift(1).fillna(0),
+            'nav': _r['nav'],
+        })
+    return _MAIN_CACHE
+
 
 def _nav_main(start=START_DEFAULT, end=END_DEFAULT):
-    r = sim_main(GR, GP_CLEAN)
-    nav = r['nav']
+    # 扶正：主引擎净值改用研报对齐版（同源 research_aligned.run_core），
+    # 不再走老的 unified_baseline.sim(GR, GP_CLEAN)。
+    nav = _main_series()['nav'].copy()
     m = (nav.index >= pd.Timestamp(start)) & (nav.index <= pd.Timestamp(end))
     nav = nav[m]
-    # 区间重归一化到 1.0, 与副/组合版区间回测口径一致
     return nav / nav.iloc[0]
 
 
@@ -184,16 +207,10 @@ def _engine_positions():
     复用现有策略引擎计算，不重写任何策略逻辑；唯一改动是把原先写在
     latest_signal 内的仓位构建抽成公共函数，保证信号与流水同源一致。
     """
-    # 主引擎：精准版闸门仓位(0/1)，ffill 后再 shift(1) 与严格框架一致
-    from precision_strategy import build_precision_position
-    from strategy import build_price_panel
-    from strategy_v2 import compute_signals_v2
-    from backtest import calc_etf_returns
-    _p = build_price_panel()
-    _f = compute_signals_v2(_p)
-    _r = calc_etf_returns(_p)
-    _pp = build_precision_position(_p, _f, _r)
-    pos_main = _pp.reindex(DA, method='ffill').fillna(0).shift(1).fillna(0)
+    # 主引擎：扶正为研报对齐版仓位（周频九因子投票，无闸门无MA40）。
+    # 展示用 target（信号日目标仓位，与研报买卖点/aligned.json 同口径：周末信号周一定向）；
+    # 净值仍由 run_core 内 target.shift(1) 的实际持仓计算，严格T+1不变。
+    pos_main = _main_series()['target'].reindex(DA, method='ffill').fillna(0)
 
     # 副引擎：牛市满仓成长，震荡期用连续动量仓位
     rd = v4.REG.reindex(DA).fillna(0)
@@ -267,7 +284,7 @@ def rebalance_log(threshold=0.05):
 # 因子监控元数据：名称 / 打分规则 / 数据源 / 复刻状态 / 频率
 # 全部为客观描述，准确率由 _source_quality() 真实计算，不编造。
 FACTOR_META = {
-    'f_price_mom':       {'name': '价格动量', 'rule': '成长/价值20日超额收益方向：上行+1、下行-1',
+    'f_price_mom':       {'name': '价格动量', 'rule': '成长/价值10日超额收益方向：上行+1、下行-1（对齐研报校验点）',
                           'src': '国证成长(399006)/价值(000922)日线 · 新浪', 'status': '忠实复刻',
                           'file': 'growth_idx', 'date': 'date', 'fmt': None,
                           'cols': ['close', 'amount'], 'freq': 'd'},
@@ -275,10 +292,10 @@ FACTOR_META = {
                           'src': '成长/价值指数成交额 · baostock', 'status': '忠实复刻',
                           'file': 'cyb_idx_amt', 'date': 'date', 'fmt': None,
                           'cols': ['close', 'amount'], 'freq': 'd'},
-    'f_main_force':      {'name': '主力资金', 'rule': '成长超大单净流入占比的月度变动方向：流入成长+1、流入价值-1；滞后1期',
-                          'src': '创业板(399006)/中证红利(000922)超大单净流入 · 东财', 'status': '真实补齐',
-                          'file': 'fundflow_growth_monthly', 'date': 'ym', 'fmt': '%Y-%m',
-                          'cols': ['super_net_yi'], 'freq': 'm'},
+    'f_main_force':      {'name': '主力资金', 'rule': '成长-价值超大单净流入方向：周频真实数据优先、月频代理兜底，双源任一确认流入成长即+1（成长优先OR）',
+                          'src': '创业板(399006)/中证红利(000922)周频超大单净流入 · 东财(2025起101周)', 'status': '真实补齐',
+                          'file': 'fundflow_growth_weekly', 'date': 'date', 'fmt': '%Y-%m-%d',
+                          'cols': ['super_net_yi'], 'freq': 'w'},
     'f_margin':          {'name': '融资余额', 'rule': '沪市融资余额周度变化方向：上升+1(风险偏好高)、下降-1；代理指标',
                           'src': '沪市融资余额 · 上交所', 'status': '代理实现',
                           'file': 'margin_sse', 'date': 'date', 'fmt': '%Y%m%d',
@@ -287,7 +304,7 @@ FACTOR_META = {
                           'src': '创业板/300价值年度归母净利润 · 通达信', 'status': '真实补齐',
                           'file': 'index_dividend_growth', 'date': '年度', 'fmt': None,
                           'cols': ['归母净利润_元'], 'freq': 'y'},
-    'f_dividend_yield':  {'name': '股息率', 'rule': '价值/成长股息比的60月分位：>0.5→-1(价值)、<0.5→+1(成长)；滞后1期',
+    'f_dividend_yield':  {'name': '股息率', 'rule': '价值/成长股息比绝对水平：>1→-1(价值)、<1→+1(成长)；修复日期解析bug，滞后1期',
                           'src': '创业板/300价值月度股息率 · 通达信', 'status': '真实补齐',
                           'file': 'dividend_panel', 'date': None, 'fmt': None,
                           'cols': ['div_yield_ratio'], 'freq': 'm'},
@@ -370,11 +387,13 @@ def _source_quality(meta, as_of):
 
 
 def factor_monitor():
-    """因子监控：九因子最新打分/状态 + 信号统计 + 数据源抓取准确率。"""
-    from strategy_v2 import compute_signals_v2
+    """因子监控：九因子最新打分/状态 + 信号统计 + 数据源抓取准确率。
+    主引擎已扶正为研报对齐版，因子面板同源改用 research_aligned.build_factors，
+    保证「因子监控」页打分与主引擎实际投票口径完全一致。"""
+    import research_aligned as ra
     from strategy import build_price_panel
     panel = build_price_panel()
-    fac = compute_signals_v2(panel)
+    fac = ra.build_factors(panel)
     as_of = str(panel.index[-1].date())
     total_days = len(fac)
     items = []
@@ -424,7 +443,7 @@ def latest_signal():
         'hot_fuse_dates': fuse_dates[-5:],
         'engines': {
             'main': _engine_signal(pos_main, STRATEGY_META['main']['name'],
-                                   '复刻研报买卖点，闸门0/1；上次切换后保持不变'),
+                                   '九因子周频投票（周频真实资金+价格10日+股息水平），无闸门无MA40；上次切换后保持不变'),
             'aggressive': _engine_signal(pos_agg, STRATEGY_META['aggressive']['name'],
                                          '牛市满仓成长，震荡期按动量连续调仓'),
             'blend': _engine_signal(pos_blend, STRATEGY_META['blend']['name'],

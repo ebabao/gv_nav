@@ -6,7 +6,7 @@ const cls=x=>x>0?"up":(x<0?"down":"flat");
 const STRATS={
   blend:{name:"组合版V4·过热熔断",short:"组合版V4",color:UP},
   aggressive:{name:"副引擎V4·积极版",short:"副引擎V4",color:"#2c5282"},
-  main:{name:"主引擎·精准版",short:"主引擎",color:"#8a99ab"}
+  main:{name:"主引擎·研报对齐版",short:"主引擎",color:"#8a99ab"}
 };
 const CUR={v:"blend"};
 const KEYS=["blend","aggressive","main"];
@@ -220,7 +220,7 @@ function renderFactor(){
     '<div class="fac-kpi"><div class="k">看多价值 (-1)</div><div class="v down">'+bear+'<small> / '+fs.length+' 因子</small></div></div>'+
     '<div class="fac-kpi"><div class="k">无明确信号 (0)</div><div class="v">'+neu+'<small> 因子</small></div></div>';
   document.getElementById('facNote').innerHTML='多空票数：<b class="up">'+bull+' 票成长</b> vs <b class="down">'+bear+' 票价值</b>'+
-    '（中性 '+neu+' 票不参与投票）。主引擎对九因子<b>等权平均取符号</b>，再经价格动量闸门、1周确认、MA40 趋势过滤得到仓位。'+
+    '（中性 '+neu+' 票不参与投票）。主引擎（研报对齐版）对九因子<b>等权平均取符号</b>，1周确认后直接得到仓位，不设价格动量闸门、不用 MA40 趋势过滤。'+
     '抓取口径：'+(F.method||'—');
   const badge=x=>{const c=x==='忠实复刻'?'faith':(x==='真实补齐'?'real':'proxy');return '<span class="fac-badge '+c+'">'+x+'</span>';};
   document.getElementById('factorBody').innerHTML=fs.map(x=>{
@@ -252,16 +252,16 @@ function renderAudit(){
 function renderAbout(){
   document.getElementById("aboutBody").innerHTML=
     '<p><strong>'+D.meta.name+'</strong>：'+D.meta.price_convention+'。</p>'+
-    '<p>成长/价值两腿周频轮动：T 日收盘产生信号、T+1 执行，严格零前视。主引擎复刻研报买卖点（价格动量闸门+1周确认+MA40趋势过滤）；副引擎V4 牛市满仓+连续动量仓位+成长腿强势集中；组合版V4 在副引擎之上叠加极端过热熔断。</p>'+
-    '<h3>主引擎 · 九因子打分逻辑</h3>'+
+    '<p>成长/价值两腿周频轮动：T 日收盘产生信号、T+1 执行，严格零前视。主引擎（研报对齐版）用九因子周频投票、无闸门无MA40；副引擎V4 牛市满仓+连续动量仓位+成长腿强势集中；组合版V4 在副引擎之上叠加极端过热熔断。</p>'+
+    '<h3>主引擎（研报对齐版） · 九因子打分逻辑</h3>'+
     '<p>每个因子打 <b>+1（看多成长）/ -1（看多价值）/ 0（无明确信号）</b>；0 视为无信号、不参与投票。月频/年度因子滞后1期映射到日频，避免未来函数。各因子规则如下（与主引擎同源，实时打分见「因子监控」页）：</p>'+
     '<ul>'+((D.factor&&D.factor.factors)||[]).map(x=>'<li><b>'+x.name+'</b>（'+x.status+'）：'+x.rule+'</li>').join('')+'</ul>'+
     '<h3>从打分到仓位</h3><ol>'+
     '<li><b>周频聚合</b>：日频因子取每周最后一个交易日，零值剔除不投票。</li>'+
     '<li><b>等权平均</b>：九因子取均值 <code>score</code>，符号 <code>sign(score)</code> 定方向（>+0 成长 / <0 价值）。主引擎用等权平均，不用动态赋权。</li>'+
-    '<li><b>价格动量闸门</b>：综合信号须与价格动量因子同向，否则置 0——多数票但不顺价格趋势就不动，这是对齐研报买卖点的关键。</li>'+
+    '<li><b>周频真实资金</b>：主力资金因子用东财周频超大单净流入（成长减价值），月频代理兜底，双源任一确认流入成长即投成长票——这是月频数据抹平、研报却能精准对齐的关键增量信息。</li>'+
     '<li><b>1周确认</b>：信号转向的次周一才执行（研报 4/10 信号→4/13 买入的节奏）。</li>'+
-    '<li><b>MA40 趋势过滤</b>：成长指数跌破 40 周均线即强制价值，对应研报 7/06 卖点。</li>'+
+    '<li><b>无闸门 / 无MA40</b>：研报对齐版不设价格动量闸门、不做 MA40 趋势过滤，完全由九因子投票决定方向。</li>'+
     '<li><b>仓位映射 + T+1</b>：+1→成长仓位1，-1/0→价值仓位0，随后 shift(1)，信号截至当日收盘、次日执行。</li>'+
     '</ol>'+
     '<h3>风控机制</h3><ul>'+

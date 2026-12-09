@@ -41,7 +41,7 @@ def build(data_fp='', sync_status='snapshot', fallback=False, fetch=None):
     meta = {
         'schema': api.SCHEMA,
         'name': '成长价值轮动 · 开源金工复刻版 (GV Rotation)',
-        'version': 'v4.0',
+        'version': 'v4.1',
         'start': api.START_DEFAULT, 'end': api.END_DEFAULT,
         'bars': len(navs['blend']),
         'as_of': str(navs['blend'].index[-1].date()),
