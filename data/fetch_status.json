@@ -1,33 +1,81 @@
 {
-  "run_id": "20261209T074608",
+  "run_id": "20261209T143018",
   "summary": {
     "ok": 0,
     "current": 8,
-    "fail": 0,
+    "fail": 8,
     "skip": 0
   },
   "rows": [
     {
       "item": "growth_idx",
       "source": "tx",
+      "status": "fail",
+      "reason": "stock_zh_index_daily_tx 已在 1.20.44 更名为 index_zh_daily_tx，请改用 ak.index_zh_daily_tx；参数与返回的列也可能有调整，用 ak.interface_info(\"ind"
+    },
+    {
+      "item": "growth_idx",
+      "source": "sina",
+      "status": "fail",
+      "reason": "stock_zh_index_daily 已在 1.20.44 更名为 index_zh_daily_sina，请改用 ak.index_zh_daily_sina；参数与返回的列也可能有调整，用 ak.interface_info(\"in"
+    },
+    {
+      "item": "growth_idx",
+      "source": "bs",
       "status": "current",
       "as_of": "2026-12-08"
     },
     {
       "item": "value_idx",
       "source": "tx",
+      "status": "fail",
+      "reason": "stock_zh_index_daily_tx 已在 1.20.44 更名为 index_zh_daily_tx，请改用 ak.index_zh_daily_tx；参数与返回的列也可能有调整，用 ak.interface_info(\"ind"
+    },
+    {
+      "item": "value_idx",
+      "source": "sina",
+      "status": "fail",
+      "reason": "stock_zh_index_daily 已在 1.20.44 更名为 index_zh_daily_sina，请改用 ak.index_zh_daily_sina；参数与返回的列也可能有调整，用 ak.interface_info(\"in"
+    },
+    {
+      "item": "value_idx",
+      "source": "bs",
       "status": "current",
       "as_of": "2026-12-08"
     },
     {
       "item": "cyb_idx",
       "source": "tx",
+      "status": "fail",
+      "reason": "stock_zh_index_daily_tx 已在 1.20.44 更名为 index_zh_daily_tx，请改用 ak.index_zh_daily_tx；参数与返回的列也可能有调整，用 ak.interface_info(\"ind"
+    },
+    {
+      "item": "cyb_idx",
+      "source": "sina",
+      "status": "fail",
+      "reason": "stock_zh_index_daily 已在 1.20.44 更名为 index_zh_daily_sina，请改用 ak.index_zh_daily_sina；参数与返回的列也可能有调整，用 ak.interface_info(\"in"
+    },
+    {
+      "item": "cyb_idx",
+      "source": "bs",
       "status": "current",
       "as_of": "2026-12-08"
     },
     {
       "item": "hs300",
       "source": "tx",
+      "status": "fail",
+      "reason": "stock_zh_index_daily_tx 已在 1.20.44 更名为 index_zh_daily_tx，请改用 ak.index_zh_daily_tx；参数与返回的列也可能有调整，用 ak.interface_info(\"ind"
+    },
+    {
+      "item": "hs300",
+      "source": "sina",
+      "status": "fail",
+      "reason": "stock_zh_index_daily 已在 1.20.44 更名为 index_zh_daily_sina，请改用 ak.index_zh_daily_sina；参数与返回的列也可能有调整，用 ak.interface_info(\"in"
+    },
+    {
+      "item": "hs300",
+      "source": "bs",
       "status": "current",
       "as_of": "2026-12-08"
     },
