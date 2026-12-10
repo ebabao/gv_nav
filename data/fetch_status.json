@@ -1,8 +1,8 @@
 {
-  "run_id": "20261209T143018",
+  "run_id": "20261210T181346",
   "summary": {
-    "ok": 0,
-    "current": 8,
+    "ok": 8,
+    "current": 0,
     "fail": 8,
     "skip": 0
   },
@@ -22,8 +22,14 @@
     {
       "item": "growth_idx",
       "source": "bs",
-      "status": "current",
-      "as_of": "2026-12-08"
+      "status": "ok",
+      "added": 2,
+      "dates": [
+        "2026-12-09",
+        "2026-12-10"
+      ],
+      "as_of": "2026-12-10",
+      "degraded": false
     },
     {
       "item": "value_idx",
@@ -40,8 +46,14 @@
     {
       "item": "value_idx",
       "source": "bs",
-      "status": "current",
-      "as_of": "2026-12-08"
+      "status": "ok",
+      "added": 2,
+      "dates": [
+        "2026-12-09",
+        "2026-12-10"
+      ],
+      "as_of": "2026-12-10",
+      "degraded": false
     },
     {
       "item": "cyb_idx",
@@ -58,8 +70,14 @@
     {
       "item": "cyb_idx",
       "source": "bs",
-      "status": "current",
-      "as_of": "2026-12-08"
+      "status": "ok",
+      "added": 2,
+      "dates": [
+        "2026-12-09",
+        "2026-12-10"
+      ],
+      "as_of": "2026-12-10",
+      "degraded": false
     },
     {
       "item": "hs300",
@@ -76,32 +94,58 @@
     {
       "item": "hs300",
       "source": "bs",
-      "status": "current",
-      "as_of": "2026-12-08"
+      "status": "ok",
+      "added": 2,
+      "dates": [
+        "2026-12-09",
+        "2026-12-10"
+      ],
+      "as_of": "2026-12-10",
+      "degraded": false
     },
     {
       "item": "etf_cyb",
       "source": "sina_etf",
-      "status": "current",
-      "as_of": "2026-12-08"
+      "status": "ok",
+      "added": 1,
+      "dates": [
+        "2026-12-09"
+      ],
+      "as_of": "2026-12-09",
+      "degraded": false
     },
     {
       "item": "etf_kc50",
       "source": "sina_etf",
-      "status": "current",
-      "as_of": "2026-12-08"
+      "status": "ok",
+      "added": 1,
+      "dates": [
+        "2026-12-09"
+      ],
+      "as_of": "2026-12-09",
+      "degraded": false
     },
     {
       "item": "etf_div",
       "source": "sina_etf",
-      "status": "current",
-      "as_of": "2026-12-08"
+      "status": "ok",
+      "added": 1,
+      "dates": [
+        "2026-12-09"
+      ],
+      "as_of": "2026-12-09",
+      "degraded": false
     },
     {
       "item": "margin_sse",
       "source": "margin_em",
-      "status": "current",
-      "as_of": "20261208"
+      "status": "ok",
+      "added": 1,
+      "dates": [
+        "20261209"
+      ],
+      "as_of": "20261209",
+      "degraded": false
     }
   ]
 }
