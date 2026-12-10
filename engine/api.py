@@ -494,6 +494,45 @@ def aligned_engine(start=START_DEFAULT, end=END_DEFAULT):
     }
 
 
+def daily_engine(start=START_DEFAULT, end=END_DEFAULT):
+    """日频精准版独立接口 —— 精准度优化候选, 不改现有三引擎, 供对照/看板按需取用。
+
+    与研报对齐版的唯一差别: 合成链条由"周频快照+1周确认"改为"日频等权+MA5平滑+5日确认",
+    九因子与沪深300系统性风险闸门完全不变。方向命中率26%->52%, ETF年化28.22%->33.66%,
+    但2026调仓节点相对主引擎偏移。返回结构同 aligned_engine。
+    """
+    import daily_precision as dp
+    from backtest import calc_etf_returns as _cet
+    from strategy import build_price_panel as _bpp
+    panel = _bpp()
+    ret = _cet(panel)
+    r_full = dp.run(panel, ret, START_DEFAULT, END_DEFAULT)
+    nav = r_full['nav']
+    m = (nav.index >= pd.Timestamp(start)) & (nav.index <= pd.Timestamp(end))
+    nav_seg = nav[m]
+    nav_seg = nav_seg / nav_seg.iloc[0] if len(nav_seg) else nav_seg
+    r_seg = dp.run(panel, ret, start, end)
+    target_full = r_full['target']
+    nodes = dp.nodes_2026(target_full)
+    chg = target_full[(target_full.index >= pd.Timestamp('2026-01-01')) &
+                      (target_full.index <= pd.Timestamp('2026-12-08'))]
+    chg = chg[chg.diff().fillna(0) != 0]
+    return {
+        'name': '日频精准版',
+        'desc': '九因子日频等权+MA5平滑+5日确认+沪深300系统性风险闸门, 严格T+1(候选, 未上线)',
+        'nav': nav_seg,
+        'latest': int(target_full.iloc[-1]),
+        'hit': r_full['hit'],
+        'perf': {
+            'full': {'ann': r_full['ann'], 'mdd': r_full['mdd'],
+                     'sharpe': r_full['sharpe'], 'ir': r_full['ir'], 'hit': r_full['hit']},
+            'segment': {'ann': r_seg['ann'], 'mdd': r_seg['mdd'], 'sharpe': r_seg['sharpe']},
+        },
+        'switches_2026': [{'date': d.strftime('%Y-%m-%d'), 'growth': int(q) == 1}
+                          for d, q in chg.items()],
+    }
+
+
 if __name__ == '__main__':
     import json
     navs = get_all_nav()
