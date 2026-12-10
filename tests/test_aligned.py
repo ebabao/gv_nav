@@ -68,9 +68,9 @@ class TestAlignedEngine(unittest.TestCase):
         self.assertEqual(a['latest']['style'], '成长')
 
     def test_07_main_engine_untouched(self):
-        """线上主引擎三策略仍有信号, 未被对齐版影响。"""
+        """线上四引擎(含高配版)仍有信号, 未被对齐版影响。"""
         sig = api.latest_signal()
-        for k in ['main', 'aggressive', 'blend']:
+        for k in ['main', 'aggressive', 'blend', 'premium']:
             self.assertIn(k, sig['engines'])
             self.assertIn('target', sig['engines'][k])
 

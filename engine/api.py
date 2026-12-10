@@ -8,10 +8,12 @@
   - 三策略统一到「严格无前视 T+1」口径；
   - 每个接口返回纯数据结构(Series/dict)，不依赖前端。
 
-三策略：
-  main    主引擎·精准版 (复刻研报买卖点，闸门0/1)
-  aggressive 副引擎V4 (过热…无，牛市满仓+连续动量仓位+集中持仓)
+四策略：
+  main    主引擎·研报对齐版 (九因子周频投票+系统性风险闸门，闸门0/1)
+  aggressive 副引擎V4 (牛市满仓+连续动量仓位+集中持仓)
   blend   组合版V4 (副引擎V4 + 过热熔断，收益回撤明显双超)
+  premium 高配版·日频精准 (九因子日频等权+MA5平滑+5日确认+系统性风险闸门；
+                          命中率26%->52%、ETF年化28%->34%，2026节点相对主引擎偏移)
 """
 import os, sys
 
@@ -41,6 +43,8 @@ STRATEGY_META = {
                    'desc': '牛市满仓+连续动量仓位+集中持仓，严格T+1'},
     'blend':      {'name': '组合版V4·过热熔断', 'short': '组合版V4',
                    'desc': '副引擎V4+过热熔断，收益回撤双超，严格T+1'},
+    'premium':    {'name': '高配版·日频精准', 'short': '高配版',
+                   'desc': '九因子日频等权+MA5平滑+5日确认+系统性风险闸门，方向命中率52%，严格T+1'},
 }
 
 # 主引擎已扶正为研报对齐版（research_aligned）。全区间日频仓位/净值同源缓存，
@@ -76,6 +80,36 @@ def _nav_main(start=START_DEFAULT, end=END_DEFAULT):
     return nav / nav.iloc[0]
 
 
+# 高配版·日频精准（daily_precision）：全区间日频 target/hold/nav 同源缓存，
+# 与主引擎共享同一价格面板与系统性风险闸门，仅在合成链条上改为日频等权+MA5+5日确认。
+_PREMIUM_CACHE = {}
+def _premium_series():
+    if 'ready' not in _PREMIUM_CACHE:
+        import daily_precision as dp
+        from backtest import calc_etf_returns as _cet
+        from strategy import build_price_panel as _bpp
+        _panel = _bpp()
+        _ret = _cet(_panel)
+        _r = dp.run(_panel, _ret, START_DEFAULT, END_DEFAULT)
+        _PREMIUM_CACHE.update({
+            'ready': True,
+            'target': _r['target'],
+            'hold': _r['hold'],
+            'nav': _r['nav'],
+            'hit': _r['hit'],
+            'ir': _r['ir'],
+            'score': _r['score'],
+        })
+    return _PREMIUM_CACHE
+
+
+def _nav_premium(start=START_DEFAULT, end=END_DEFAULT):
+    nav = _premium_series()['nav'].copy()
+    m = (nav.index >= pd.Timestamp(start)) & (nav.index <= pd.Timestamp(end))
+    nav = nav[m]
+    return nav / nav.iloc[0]
+
+
 def _nav_aggressive(start=START_DEFAULT, end=END_DEFAULT):
     return v4.run(start=start, end=end, verbose=False)['nav']
 
@@ -88,6 +122,7 @@ NAV_BUILDERS = {
     'main': _nav_main,
     'aggressive': _nav_aggressive,
     'blend': _nav_blend,
+    'premium': _nav_premium,
 }
 
 
@@ -231,8 +266,12 @@ def _engine_positions():
     cap = np.where(in_fuse, b4.CAP, 1.0)
     pos_blend = pd.Series(pos_agg.values * cap, index=DA)
 
+    # 高配版：日频精准合成(九因子日频等权+MA5+5日确认+系统性风险闸门)的目标仓位
+    pos_premium = _premium_series()['target'].reindex(DA, method='ffill').fillna(0)
+
     return {
         'main': pos_main, 'aggressive': pos_agg, 'blend': pos_blend,
+        'premium': pos_premium,
         'bull': bool(rd.iloc[-1] == 1),
         'in_fuse': in_fuse, 'fuse_dates': fuse_dates,
     }
@@ -249,14 +288,15 @@ def _rebalance_action(old, new):
 
 
 def rebalance_log(threshold=0.05):
-    """调仓流水：主引擎、组合版每次有效成长仓位变动(绝对变化>=threshold)记一条，
-    按日期倒序（最近在前）、同日按 主/组合 排列。副引擎V4不纳入流水。
+    """调仓流水：主引擎、组合版、高配版每次有效成长仓位变动(绝对变化>=threshold)记一条，
+    按日期倒序（最近在前）、同日按 主/组合/高配 排列。副引擎V4不纳入流水。
 
     threshold 默认 5%：过滤连续动量仓位的日内噪音，保留真实调仓动作。
+    高配版为日频精准仓位(0/1满仓切换), 每次切换即为一次真实调仓, 全部纳入流水。
     """
     pos = _engine_positions()
     rows = []
-    order = ['main', 'blend']
+    order = ['main', 'blend', 'premium']
     for k in order:
         s = pos[k]
         prev = None
@@ -430,6 +470,7 @@ def latest_signal():
     """
     pos = _engine_positions()
     pos_main, pos_agg, pos_blend = pos['main'], pos['aggressive'], pos['blend']
+    pos_premium = pos['premium']
     is_bull = pos['bull']
     in_fuse = pos['in_fuse']
     fuse_dates = pos['fuse_dates']
@@ -448,6 +489,8 @@ def latest_signal():
                                          '牛市满仓成长，震荡期按动量连续调仓'),
             'blend': _engine_signal(pos_blend, STRATEGY_META['blend']['name'],
                                     '副引擎之上叠加过热熔断（极端过热降至30%仓位）'),
+            'premium': _engine_signal(pos_premium, STRATEGY_META['premium']['name'],
+                                      '九因子日频等权+MA5平滑+5日确认，命中率52%；2026节点相对主引擎略偏移'),
         },
     }
     # 兼容旧版字段：默认展示组合版

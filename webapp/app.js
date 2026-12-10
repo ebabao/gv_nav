@@ -6,10 +6,11 @@ const cls=x=>x>0?"up":(x<0?"down":"flat");
 const STRATS={
   blend:{name:"组合版V4·过热熔断",short:"组合版V4",color:UP},
   aggressive:{name:"副引擎V4·积极版",short:"副引擎V4",color:"#2c5282"},
-  main:{name:"主引擎·研报对齐版",short:"主引擎",color:"#8a99ab"}
+  main:{name:"主引擎·研报对齐版",short:"主引擎",color:"#8a99ab"},
+  premium:{name:"高配版·日频精准",short:"高配版",color:"#b8860b"}
 };
 const CUR={v:"blend"};
-const KEYS=["blend","aggressive","main"];
+const KEYS=["blend","aggressive","main","premium"];
 
 function cutRange(){
   const dates=D.dates, n=dates.length, last=dates[n-1];
@@ -133,13 +134,14 @@ function renderYear(){
   const byYear={};KEYS.forEach(k=>{(D.years[k]||[]).forEach(r=>{byYear[r.year]=byYear[r.year]||{};byYear[r.year][k]=r;});});
   const years=Object.keys(byYear).sort((a,b)=>Number(a)-Number(b));
   document.getElementById("yearBody").innerHTML=years.map(y=>{
-    const b=byYear[y],r=b.blend||{},ag=b.aggressive||{},m=b.main||{};
+    const b=byYear[y],r=b.blend||{},ag=b.aggressive||{},m=b.main||{},p=b.premium||{};
     const excess=(r.ret||0)-(m.ret||0);
     const c=x=>cls(x);
     return `<tr><td>${y}</td>
       <td class="${c(r.ret)}"><b>${pct(r.ret)}</b></td>
       <td class="${c(ag.ret)}">${pct(ag.ret)}</td>
       <td class="${c(m.ret)}">${pct(m.ret)}</td>
+      <td class="${c(p.ret)}">${pct(p.ret)}</td>
       <td class="${c(excess)}">${pct(excess)}</td>
       <td class="down">${pct(r.mdd)}</td>
       <td class="${c(r.sharpe)}">${nf(r.sharpe)}</td>
@@ -156,7 +158,7 @@ function renderSignal(){
     (S.hot_fuse_active?'<span class="pill warn">过热熔断生效中（仓位降至30%）</span>':'');
 
   const eng=S.engines||{};
-  const order=['main','aggressive','blend'];
+  const order=['main','blend','premium','aggressive'];
   document.getElementById("signalCard").innerHTML=order.map(k=>{
     const e=eng[k]; if(!e)return '';
     const w=e.growth_weight||0;
@@ -173,7 +175,7 @@ function renderSignal(){
     '</div>';
   }).join('');
   document.getElementById("sigNote").innerHTML='<b>怎么读</b>：每个引擎给出「下一交易日该买什么」——成长=创业板ETF(159915)+科创50ETF(588000)，价值=红利低波ETF(512890)。'+
-    '仓位条从左到右为成长/价值占比；「上次调仓」显示最近一次换仓日期与已持有天数。三引擎信号各自独立计算，严格 T+1（信号截至当日收盘、次日执行、不偷看未来）。';
+    '仓位条从左到右为成长/价值占比；「上次调仓」显示最近一次换仓日期与已持有天数。四引擎信号各自独立计算，严格 T+1（信号截至当日收盘、次日执行、不偷看未来）。';
 
   const hf=S.hot_fuse_dates||[];
   document.getElementById("hotFuse").innerHTML=hf.length
@@ -264,12 +266,14 @@ function renderAbout(){
     '<li><b>系统性风险闸门</b>：沪深300 自250日高点回撤超25% → 强制价值避险，回撤收窄到5%内恢复成长投票。用于修复2015股灾期九因子（净利/固投/M1M2）失效、无法深度转价值的问题；因2026大盘回撤仅约23%未触发，故买卖点完全不变。周频收盘后计算、次周生效，无未来函数。</li>'+
     '<li><b>仓位映射 + T+1</b>：+1→成长仓位1，-1/0→价值仓位0，随后 shift(1)，信号截至当日收盘、次日执行。</li>'+
     '</ol>'+
+    '<h3>高配版（日频精准） · 与主引擎的差异</h3>'+
+    '<p>高配版与主引擎共用同一套九因子打分与沪深300系统性风险闸门，唯一区别在「从打分到仓位」的合成链条：主引擎用周频快照+1周确认，高配版改为 <b>日频等权平均 + MA5 平滑 + 连续5日确认</b>。这修复了周频尾点采样造成的信号/超额错位，方向命中率由约26%提升到约52%，ETF腿年化由约28%提升到约34%、回撤更小；代价是 2026 年调仓节点相对主引擎略有偏移。严格 T+1、无未来函数不变。</p>'+
     '<h3>风控机制</h3><ul>'+
     '<li><b>系统性风险闸门（主引擎）</b>：大盘（沪深300）深度回撤时强制价值，将全区间回撤由 -43% 压至 -26%、2015 由 -42% 压至 -7.4%，2026 买卖点不变</li>'+
     '<li><b>cooldown 回撤断路器</b>：回撤超阈值进入冷却期强制避险</li>'+
     '<li><b>过热熔断</b>：20日涨幅>20% 且高位回撤加速时降至 30% 仓位 40 个交易日</li>'+
     '</ul>'+
-    '<p class="note">'+D.meta.calc+'。全区间（2011-01-04 ~ '+D.meta.end+'）三引擎绩效：主引擎累计 '+pct(statsOf(D.nav.main).total)+'，副引擎V4 累计 '+pct(statsOf(D.nav.aggressive).total)+'，组合版V4 累计 '+pct(statsOf(D.nav.blend).total)+'。</p>';
+    '<p class="note">'+D.meta.calc+'。全区间（2011-01-04 ~ '+D.meta.end+'）四引擎绩效：主引擎累计 '+pct(statsOf(D.nav.main).total)+'，副引擎V4 累计 '+pct(statsOf(D.nav.aggressive).total)+'，组合版V4 累计 '+pct(statsOf(D.nav.blend).total)+'，高配版累计 '+pct(statsOf(D.nav.premium).total)+'。</p>';
 }
 
 async function loadData(){
@@ -303,7 +307,7 @@ async function loadData(){
   document.getElementById('liveText').textContent='每日同步 · '+meta.as_of;
   try{
     const full=statsOf(D.nav.blend);
-    document.getElementById('hb_sub').innerHTML='九因子投票 × 牛熊自适应闸门 × 过热熔断 '+meta.version+' —— 累计 <b>'+pct(full.total)+
+    document.getElementById('hb_sub').innerHTML='九因子投票 × 系统性风险闸门 × 高配版日频精准 '+meta.version+' —— 组合版累计 <b>'+pct(full.total)+
       '</b> · 年化 <b>'+pct(full.ann)+'</b> · 最大回撤 <b>'+pct(full.mdd)+'</b>';
   }catch(e){}
   renderKpis();renderEquity();renderPit();renderHeat();renderYear();renderSignal();renderFlow();renderFactor();renderAudit();renderAbout();

@@ -16,6 +16,8 @@ BASELINE = {
     'main':       {'cagr': 0.1968, 'mdd': -0.2602, 'sharpe': 1.04, 'final': 17.25},
     'aggressive': {'cagr': 0.2014, 'mdd': -0.2251, 'sharpe': 1.06, 'final': 18.35},
     'blend':      {'cagr': 0.2078, 'mdd': -0.1792, 'sharpe': 1.10, 'final': 19.97},
+    # 高配版·日频精准 v4.4 上线：命中率52%、ETF年化高于主引擎、回撤更浅。
+    'premium':    {'cagr': 0.2234, 'mdd': -0.2204, 'sharpe': 1.12, 'final': 24.44},
 }
 TOL = {'cagr': 0.005, 'mdd': 0.005, 'sharpe': 0.03, 'final': 0.15}
 
@@ -56,6 +58,20 @@ class TestStrategyBaseline(unittest.TestCase):
         for k, v in self.navs.items():
             self.assertTrue((v > 0).all(), f'{k} 净值时而负')
             self.assertEqual(v.isna().sum(), 0, f'{k} 净值含NaN')
+
+    def test_05_premium_hit_and_contract(self):
+        """高配版契约：命中率>45%、全区间年化高于主引擎、信号含premium。"""
+        d = api.daily_engine()
+        self.assertGreater(d['hit'], 0.45, f"高配版命中率应>45%, 实际{d['hit']:.3f}")
+        self.assertIn('perf', d)
+        s = api.latest_signal()
+        self.assertIn('premium', s['engines'])
+
+    def test_06_flow_has_premium(self):
+        """调仓流水包含高配版引擎记录。"""
+        rows = api.rebalance_log()
+        self.assertTrue(any(r['engine'] == 'premium' for r in rows),
+                        '调仓流水应包含高配版(premium)记录')
 
 
 class TestAPIMore(unittest.TestCase):

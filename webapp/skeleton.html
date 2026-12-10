@@ -16,7 +16,7 @@
 <div class="wrap" style="padding-bottom:0">
 <div class="hero-eyebrow" id="hb_eyebrow">GROWTH-VALUE STYLE ROTATION</div>
 <h1 id="hb_title">成长价值轮动<span class="dot">·</span>净值看板</h1>
-<div class="hero-sub" id="hb_sub">九因子投票 × 系统性风险闸门 × 过热熔断 v4.3 —— 每日自动同步</div>
+<div class="hero-sub" id="hb_sub">九因子投票 × 系统性风险闸门 × 高配版日频精准 v4.4 —— 每日自动同步</div>
 </div>
 </div>
 <style>
@@ -24,7 +24,7 @@
 .sig-market .mkt{font-weight:700;font-size:15px}
 .sig-market .mkt.bull{color:var(--up,#d93025)}.sig-market .mkt.bear{color:var(--down,#0f9d58)}
 .sig-market .sep{color:var(--mut)}
-.sig-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.sig-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .sigcard{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff;position:relative;overflow:hidden}
 .sigcard .sc-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 .sigcard .sc-name{font-weight:700;font-size:14px}
@@ -44,6 +44,7 @@
 .dl-btn:hover{background:var(--bg2,#f7f9fc)}
 #flowBody .eng-main{color:#8a99ab}
 #flowBody .eng-agg{color:#2c5282}
+#flowBody .eng-premium{color:var(--gold,#b8860b);font-weight:700}
 #flowBody .eng-blend{color:var(--up,#d93025);font-weight:700}
 .fac-kpis{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .fac-kpi{flex:1;min-width:130px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:#fff}
@@ -63,7 +64,7 @@
 .fac-acc .bar i.low{background:linear-gradient(90deg,#ffb74d,#b8860b)}
 .fac-rule{font-size:12px;color:var(--txt,#1a2a3a);line-height:1.5;min-width:230px}
 .fac-src{font-size:11px;color:var(--mut);line-height:1.5}
-@media(max-width:820px){.sig-grid{grid-template-columns:1fr}.fac-kpis{display:block}.fac-kpi{margin-bottom:8px}}
+@media(max-width:820px){.sig-grid{grid-template-columns:repeat(2,1fr)}.fac-kpis{display:block}.fac-kpi{margin-bottom:8px}}
 </style>
 <div class="wrap">
 <section class="sec" id="overview">
@@ -75,7 +76,7 @@
 <div class="card"><div class="ctrl" style="padding:12px 14px 0">
 <span class="lab">策略</span>
 <div class="seg" id="stratSeg">
-<button data-s="blend" class="on">组合版V4</button><button data-s="aggressive">副引擎V4</button><button data-s="main">主引擎</button>
+<button data-s="blend" class="on">组合版V4</button><button data-s="aggressive">副引擎V4</button><button data-s="main">主引擎</button><button data-s="premium">高配版</button>
 </div>
 </div><div class="kpis" id="kpis"></div></div>
 <div class="note" id="basisNote"></div>
@@ -94,7 +95,7 @@
 </div>
 <div class="chartbox"><div id="eqChart" class="chart"></div></div>
 <div class="stats" id="eqStats"></div>
-<div class="body"><div class="note">三条净值均按区间首点归一化：红=组合版V4（主线）、蓝=副引擎V4、灰=主引擎。红涨绿跌遵循 A 股习惯。</div></div>
+<div class="body"><div class="note">四条净值均按区间首点归一化：红=组合版V4（主线）、蓝=副引擎V4、灰=主引擎、金=高配版（日频精准）。红涨绿跌遵循 A 股习惯。</div></div>
 </div>
 </section>
 <section class="sec" id="pit">
@@ -111,7 +112,7 @@
 <div class="ctrl" style="padding:12px 14px 0">
 <span class="lab">策略</span>
 <div class="seg" id="heatSeg">
-<button data-s="blend" class="on">组合版V4</button><button data-s="aggressive">副引擎V4</button><button data-s="main">主引擎</button>
+<button data-s="blend" class="on">组合版V4</button><button data-s="aggressive">副引擎V4</button><button data-s="main">主引擎</button><button data-s="premium">高配版</button>
 </div>
 </div><div class="body"><div class="heat" id="heat"></div>
 <div class="note">红涨绿跌（A 股习惯）；色深按当月幅度相对全样本最大月收益线性映射。数据由真实净值序列现场计算。</div>
@@ -119,8 +120,8 @@
 </section>
 <section class="sec" id="yearly">
 <h2>年度表现</h2>
-<div class="card"><h3>分年统计（三引擎对比）</h3><div class="tw"><table>
-<thead><tr><th>年份</th><th>组合版V4</th><th>副引擎V4</th><th>主引擎</th><th>组合-主超额</th><th>组合最大回撤</th><th>组合夏普</th><th>组合卡玛</th></tr></thead>
+<div class="card"><h3>分年统计（四引擎对比）</h3><div class="tw"><table>
+<thead><tr><th>年份</th><th>组合版V4</th><th>副引擎V4</th><th>主引擎</th><th>高配版</th><th>组合-主超额</th><th>组合最大回撤</th><th>组合夏普</th><th>组合卡玛</th></tr></thead>
 <tbody id="yearBody"></tbody></table></div>
 <div class="body"><div class="note">按自然年统计；2011 与 2026 为不足整年区间，年化类指标不做跨年外推。2011~2018 价值腿以 3.5% 无风险收益代理（512890 上市前修复，属模拟假设）。</div></div>
 </div>
@@ -134,7 +135,7 @@
 <div class="tw"><table class="rbtable"><thead><tr>
 <th>调仓日期</th><th>引擎</th><th>调仓动作</th><th>成长仓位变化</th><th>目标持仓</th>
 </tr></thead><tbody id="flowBody"></tbody></table></div>
-<div class="body"><div class="note">主引擎与组合版历史有效调仓（成长仓位变动 ≥ 5% 记为一次，不含副引擎），最近在前，默认显示 20 条；点「下载全部」导出全量 CSV（UTF-8，Excel 可直接打开）。严格 T+1：信号截至当日收盘、下一交易日执行。</div></div>
+<div class="body"><div class="note">主引擎、组合版与高配版历史有效调仓（成长仓位变动 ≥ 5% 记为一次，不含副引擎），最近在前，默认显示 20 条；点「下载全部」导出全量 CSV（UTF-8，Excel 可直接打开）。严格 T+1：信号截至当日收盘、下一交易日执行。</div></div>
 </div>
 <div class="card" style="margin-top:14px"><h3>过热熔断记录</h3><div class="body" id="hotFuse"></div></div>
 <div class="card" style="margin-top:14px"><h3>每日同步审计 <span class="rb-count" id="auditCount"></span></h3>

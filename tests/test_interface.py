@@ -30,7 +30,7 @@ class TestDataInterface(unittest.TestCase):
         with open(os.path.join(DATA,'nav.json'), encoding='utf-8') as _f:
             nav = json.load(_f)
         n = len(nav['dates'])
-        for k in ['main','aggressive','blend']:
+        for k in ['main','aggressive','blend','premium']:
             self.assertEqual(len(nav[k]), n, f'{k}长度与dates不符')
             self.assertTrue(all(v>0 for v in nav[k]), f'{k}含非正净值')
 

@@ -232,7 +232,7 @@ footer{color:#8a99ab;font-size:12px;text-align:center;padding:26px 0 8px;margin-
 <div class="wrap" style="padding-bottom:0">
 <div class="hero-eyebrow" id="hb_eyebrow">GROWTH-VALUE STYLE ROTATION</div>
 <h1 id="hb_title">成长价值轮动<span class="dot">·</span>净值看板</h1>
-<div class="hero-sub" id="hb_sub">九因子投票 × 系统性风险闸门 × 过热熔断 v4.3 —— 每日自动同步</div>
+<div class="hero-sub" id="hb_sub">九因子投票 × 系统性风险闸门 × 高配版日频精准 v4.4 —— 每日自动同步</div>
 </div>
 </div>
 <style>
@@ -240,7 +240,7 @@ footer{color:#8a99ab;font-size:12px;text-align:center;padding:26px 0 8px;margin-
 .sig-market .mkt{font-weight:700;font-size:15px}
 .sig-market .mkt.bull{color:var(--up,#d93025)}.sig-market .mkt.bear{color:var(--down,#0f9d58)}
 .sig-market .sep{color:var(--mut)}
-.sig-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.sig-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .sigcard{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff;position:relative;overflow:hidden}
 .sigcard .sc-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 .sigcard .sc-name{font-weight:700;font-size:14px}
@@ -260,6 +260,7 @@ footer{color:#8a99ab;font-size:12px;text-align:center;padding:26px 0 8px;margin-
 .dl-btn:hover{background:var(--bg2,#f7f9fc)}
 #flowBody .eng-main{color:#8a99ab}
 #flowBody .eng-agg{color:#2c5282}
+#flowBody .eng-premium{color:var(--gold,#b8860b);font-weight:700}
 #flowBody .eng-blend{color:var(--up,#d93025);font-weight:700}
 .fac-kpis{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .fac-kpi{flex:1;min-width:130px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:#fff}
@@ -279,7 +280,7 @@ footer{color:#8a99ab;font-size:12px;text-align:center;padding:26px 0 8px;margin-
 .fac-acc .bar i.low{background:linear-gradient(90deg,#ffb74d,#b8860b)}
 .fac-rule{font-size:12px;color:var(--txt,#1a2a3a);line-height:1.5;min-width:230px}
 .fac-src{font-size:11px;color:var(--mut);line-height:1.5}
-@media(max-width:820px){.sig-grid{grid-template-columns:1fr}.fac-kpis{display:block}.fac-kpi{margin-bottom:8px}}
+@media(max-width:820px){.sig-grid{grid-template-columns:repeat(2,1fr)}.fac-kpis{display:block}.fac-kpi{margin-bottom:8px}}
 </style>
 <div class="wrap">
 <section class="sec" id="overview">
@@ -291,7 +292,7 @@ footer{color:#8a99ab;font-size:12px;text-align:center;padding:26px 0 8px;margin-
 <div class="card"><div class="ctrl" style="padding:12px 14px 0">
 <span class="lab">策略</span>
 <div class="seg" id="stratSeg">
-<button data-s="blend" class="on">组合版V4</button><button data-s="aggressive">副引擎V4</button><button data-s="main">主引擎</button>
+<button data-s="blend" class="on">组合版V4</button><button data-s="aggressive">副引擎V4</button><button data-s="main">主引擎</button><button data-s="premium">高配版</button>
 </div>
 </div><div class="kpis" id="kpis"></div></div>
 <div class="note" id="basisNote"></div>
@@ -310,7 +311,7 @@ footer{color:#8a99ab;font-size:12px;text-align:center;padding:26px 0 8px;margin-
 </div>
 <div class="chartbox"><div id="eqChart" class="chart"></div></div>
 <div class="stats" id="eqStats"></div>
-<div class="body"><div class="note">三条净值均按区间首点归一化：红=组合版V4（主线）、蓝=副引擎V4、灰=主引擎。红涨绿跌遵循 A 股习惯。</div></div>
+<div class="body"><div class="note">四条净值均按区间首点归一化：红=组合版V4（主线）、蓝=副引擎V4、灰=主引擎、金=高配版（日频精准）。红涨绿跌遵循 A 股习惯。</div></div>
 </div>
 </section>
 <section class="sec" id="pit">
@@ -327,7 +328,7 @@ footer{color:#8a99ab;font-size:12px;text-align:center;padding:26px 0 8px;margin-
 <div class="ctrl" style="padding:12px 14px 0">
 <span class="lab">策略</span>
 <div class="seg" id="heatSeg">
-<button data-s="blend" class="on">组合版V4</button><button data-s="aggressive">副引擎V4</button><button data-s="main">主引擎</button>
+<button data-s="blend" class="on">组合版V4</button><button data-s="aggressive">副引擎V4</button><button data-s="main">主引擎</button><button data-s="premium">高配版</button>
 </div>
 </div><div class="body"><div class="heat" id="heat"></div>
 <div class="note">红涨绿跌（A 股习惯）；色深按当月幅度相对全样本最大月收益线性映射。数据由真实净值序列现场计算。</div>
@@ -335,8 +336,8 @@ footer{color:#8a99ab;font-size:12px;text-align:center;padding:26px 0 8px;margin-
 </section>
 <section class="sec" id="yearly">
 <h2>年度表现</h2>
-<div class="card"><h3>分年统计（三引擎对比）</h3><div class="tw"><table>
-<thead><tr><th>年份</th><th>组合版V4</th><th>副引擎V4</th><th>主引擎</th><th>组合-主超额</th><th>组合最大回撤</th><th>组合夏普</th><th>组合卡玛</th></tr></thead>
+<div class="card"><h3>分年统计（四引擎对比）</h3><div class="tw"><table>
+<thead><tr><th>年份</th><th>组合版V4</th><th>副引擎V4</th><th>主引擎</th><th>高配版</th><th>组合-主超额</th><th>组合最大回撤</th><th>组合夏普</th><th>组合卡玛</th></tr></thead>
 <tbody id="yearBody"></tbody></table></div>
 <div class="body"><div class="note">按自然年统计；2011 与 2026 为不足整年区间，年化类指标不做跨年外推。2011~2018 价值腿以 3.5% 无风险收益代理（512890 上市前修复，属模拟假设）。</div></div>
 </div>
@@ -350,7 +351,7 @@ footer{color:#8a99ab;font-size:12px;text-align:center;padding:26px 0 8px;margin-
 <div class="tw"><table class="rbtable"><thead><tr>
 <th>调仓日期</th><th>引擎</th><th>调仓动作</th><th>成长仓位变化</th><th>目标持仓</th>
 </tr></thead><tbody id="flowBody"></tbody></table></div>
-<div class="body"><div class="note">主引擎与组合版历史有效调仓（成长仓位变动 ≥ 5% 记为一次，不含副引擎），最近在前，默认显示 20 条；点「下载全部」导出全量 CSV（UTF-8，Excel 可直接打开）。严格 T+1：信号截至当日收盘、下一交易日执行。</div></div>
+<div class="body"><div class="note">主引擎、组合版与高配版历史有效调仓（成长仓位变动 ≥ 5% 记为一次，不含副引擎），最近在前，默认显示 20 条；点「下载全部」导出全量 CSV（UTF-8，Excel 可直接打开）。严格 T+1：信号截至当日收盘、下一交易日执行。</div></div>
 </div>
 <div class="card" style="margin-top:14px"><h3>过热熔断记录</h3><div class="body" id="hotFuse"></div></div>
 <div class="card" style="margin-top:14px"><h3>每日同步审计 <span class="rb-count" id="auditCount"></span></h3>
@@ -433,10 +434,11 @@ const cls=x=>x>0?"up":(x<0?"down":"flat");
 const STRATS={
   blend:{name:"组合版V4·过热熔断",short:"组合版V4",color:UP},
   aggressive:{name:"副引擎V4·积极版",short:"副引擎V4",color:"#2c5282"},
-  main:{name:"主引擎·研报对齐版",short:"主引擎",color:"#8a99ab"}
+  main:{name:"主引擎·研报对齐版",short:"主引擎",color:"#8a99ab"},
+  premium:{name:"高配版·日频精准",short:"高配版",color:"#b8860b"}
 };
 const CUR={v:"blend"};
-const KEYS=["blend","aggressive","main"];
+const KEYS=["blend","aggressive","main","premium"];
 
 function cutRange(){
   const dates=D.dates, n=dates.length, last=dates[n-1];
@@ -560,13 +562,14 @@ function renderYear(){
   const byYear={};KEYS.forEach(k=>{(D.years[k]||[]).forEach(r=>{byYear[r.year]=byYear[r.year]||{};byYear[r.year][k]=r;});});
   const years=Object.keys(byYear).sort((a,b)=>Number(a)-Number(b));
   document.getElementById("yearBody").innerHTML=years.map(y=>{
-    const b=byYear[y],r=b.blend||{},ag=b.aggressive||{},m=b.main||{};
+    const b=byYear[y],r=b.blend||{},ag=b.aggressive||{},m=b.main||{},p=b.premium||{};
     const excess=(r.ret||0)-(m.ret||0);
     const c=x=>cls(x);
     return `<tr><td>${y}</td>
       <td class="${c(r.ret)}"><b>${pct(r.ret)}</b></td>
       <td class="${c(ag.ret)}">${pct(ag.ret)}</td>
       <td class="${c(m.ret)}">${pct(m.ret)}</td>
+      <td class="${c(p.ret)}">${pct(p.ret)}</td>
       <td class="${c(excess)}">${pct(excess)}</td>
       <td class="down">${pct(r.mdd)}</td>
       <td class="${c(r.sharpe)}">${nf(r.sharpe)}</td>
@@ -583,7 +586,7 @@ function renderSignal(){
     (S.hot_fuse_active?'<span class="pill warn">过热熔断生效中（仓位降至30%）</span>':'');
 
   const eng=S.engines||{};
-  const order=['main','aggressive','blend'];
+  const order=['main','blend','premium','aggressive'];
   document.getElementById("signalCard").innerHTML=order.map(k=>{
     const e=eng[k]; if(!e)return '';
     const w=e.growth_weight||0;
@@ -600,7 +603,7 @@ function renderSignal(){
     '</div>';
   }).join('');
   document.getElementById("sigNote").innerHTML='<b>怎么读</b>：每个引擎给出「下一交易日该买什么」——成长=创业板ETF(159915)+科创50ETF(588000)，价值=红利低波ETF(512890)。'+
-    '仓位条从左到右为成长/价值占比；「上次调仓」显示最近一次换仓日期与已持有天数。三引擎信号各自独立计算，严格 T+1（信号截至当日收盘、次日执行、不偷看未来）。';
+    '仓位条从左到右为成长/价值占比；「上次调仓」显示最近一次换仓日期与已持有天数。四引擎信号各自独立计算，严格 T+1（信号截至当日收盘、次日执行、不偷看未来）。';
 
   const hf=S.hot_fuse_dates||[];
   document.getElementById("hotFuse").innerHTML=hf.length
@@ -691,12 +694,14 @@ function renderAbout(){
     '<li><b>系统性风险闸门</b>：沪深300 自250日高点回撤超25% → 强制价值避险，回撤收窄到5%内恢复成长投票。用于修复2015股灾期九因子（净利/固投/M1M2）失效、无法深度转价值的问题；因2026大盘回撤仅约23%未触发，故买卖点完全不变。周频收盘后计算、次周生效，无未来函数。</li>'+
     '<li><b>仓位映射 + T+1</b>：+1→成长仓位1，-1/0→价值仓位0，随后 shift(1)，信号截至当日收盘、次日执行。</li>'+
     '</ol>'+
+    '<h3>高配版（日频精准） · 与主引擎的差异</h3>'+
+    '<p>高配版与主引擎共用同一套九因子打分与沪深300系统性风险闸门，唯一区别在「从打分到仓位」的合成链条：主引擎用周频快照+1周确认，高配版改为 <b>日频等权平均 + MA5 平滑 + 连续5日确认</b>。这修复了周频尾点采样造成的信号/超额错位，方向命中率由约26%提升到约52%，ETF腿年化由约28%提升到约34%、回撤更小；代价是 2026 年调仓节点相对主引擎略有偏移。严格 T+1、无未来函数不变。</p>'+
     '<h3>风控机制</h3><ul>'+
     '<li><b>系统性风险闸门（主引擎）</b>：大盘（沪深300）深度回撤时强制价值，将全区间回撤由 -43% 压至 -26%、2015 由 -42% 压至 -7.4%，2026 买卖点不变</li>'+
     '<li><b>cooldown 回撤断路器</b>：回撤超阈值进入冷却期强制避险</li>'+
     '<li><b>过热熔断</b>：20日涨幅>20% 且高位回撤加速时降至 30% 仓位 40 个交易日</li>'+
     '</ul>'+
-    '<p class="note">'+D.meta.calc+'。全区间（2011-01-04 ~ '+D.meta.end+'）三引擎绩效：主引擎累计 '+pct(statsOf(D.nav.main).total)+'，副引擎V4 累计 '+pct(statsOf(D.nav.aggressive).total)+'，组合版V4 累计 '+pct(statsOf(D.nav.blend).total)+'。</p>';
+    '<p class="note">'+D.meta.calc+'。全区间（2011-01-04 ~ '+D.meta.end+'）四引擎绩效：主引擎累计 '+pct(statsOf(D.nav.main).total)+'，副引擎V4 累计 '+pct(statsOf(D.nav.aggressive).total)+'，组合版V4 累计 '+pct(statsOf(D.nav.blend).total)+'，高配版累计 '+pct(statsOf(D.nav.premium).total)+'。</p>';
 }
 
 async function loadData(){
@@ -730,7 +735,7 @@ async function loadData(){
   document.getElementById('liveText').textContent='每日同步 · '+meta.as_of;
   try{
     const full=statsOf(D.nav.blend);
-    document.getElementById('hb_sub').innerHTML='九因子投票 × 牛熊自适应闸门 × 过热熔断 '+meta.version+' —— 累计 <b>'+pct(full.total)+
+    document.getElementById('hb_sub').innerHTML='九因子投票 × 系统性风险闸门 × 高配版日频精准 '+meta.version+' —— 组合版累计 <b>'+pct(full.total)+
       '</b> · 年化 <b>'+pct(full.ann)+'</b> · 最大回撤 <b>'+pct(full.mdd)+'</b>';
   }catch(e){}
   renderKpis();renderEquity();renderPit();renderHeat();renderYear();renderSignal();renderFlow();renderFactor();renderAudit();renderAbout();
