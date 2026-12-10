@@ -36,7 +36,7 @@ END_DEFAULT = str(pd.Timestamp(DA[-1]).date())
 
 STRATEGY_META = {
     'main':       {'name': '主引擎·研报对齐版', 'short': '主引擎',
-                   'desc': '九因子周频投票（周频真实资金+价格10日+股息水平），无闸门无MA40，严格T+1'},
+                   'desc': '九因子周频投票+沪深300系统性风险闸门（回撤超25%强制价值），严格T+1'},
     'aggressive': {'name': '副引擎V4·积极版', 'short': '副引擎V4',
                    'desc': '牛市满仓+连续动量仓位+集中持仓，严格T+1'},
     'blend':      {'name': '组合版V4·过热熔断', 'short': '组合版V4',
@@ -443,7 +443,7 @@ def latest_signal():
         'hot_fuse_dates': fuse_dates[-5:],
         'engines': {
             'main': _engine_signal(pos_main, STRATEGY_META['main']['name'],
-                                   '九因子周频投票（周频真实资金+价格10日+股息水平），无闸门无MA40；上次切换后保持不变'),
+                                   '九因子周频投票+沪深300系统性风险闸门（大盘回撤超25%强制价值避险）；上次切换后保持不变'),
             'aggressive': _engine_signal(pos_agg, STRATEGY_META['aggressive']['name'],
                                          '牛市满仓成长，震荡期按动量连续调仓'),
             'blend': _engine_signal(pos_blend, STRATEGY_META['blend']['name'],
@@ -482,7 +482,7 @@ def aligned_engine(start=START_DEFAULT, end=END_DEFAULT):
     chg = r_seg['target'][r_seg['target'].diff() != 0] if '2026' in str(start) else None
     return {
         'name': '研报对齐版',
-        'desc': '纯九因子投票(周频资金+价格10日+股息水平+PPI-v2), 无闸门无MA40, 严格T+1',
+        'desc': '九因子投票(周频资金+价格10日+股息水平+PPI-v2)+沪深300系统性风险闸门(回撤超25%避险), 严格T+1',
         'nav': nav_seg,
         'latest': ls,
         'perf': {

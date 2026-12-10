@@ -41,13 +41,13 @@ def build(data_fp='', sync_status='snapshot', fallback=False, fetch=None):
     meta = {
         'schema': api.SCHEMA,
         'name': '成长价值轮动 · 开源金工复刻版 (GV Rotation)',
-        'version': 'v4.1',
+        'version': 'v4.2',
         'start': api.START_DEFAULT, 'end': api.END_DEFAULT,
         'bars': len(navs['blend']),
         'as_of': str(navs['blend'].index[-1].date()),
         'data_fingerprint': data_fp,
         'price_convention': '成长=创业板ETF(159915)50%+科创50ETF(588000)50%; 价值=红利低波ETF(512890); 2019前价值腿用3.5%无风险代理(现金避险修复)',
-        'calc': '严格无前视T+1: 所有信号截至t-1收盘, t日执行; 周频调仓',
+        'calc': '严格无前视T+1: 所有信号截至t-1收盘, t日执行; 周频调仓; 主引擎叠加沪深300系统性风险闸门(250日高点回撤超25%强制价值,收窄至5%恢复), 对标研报回撤',
         'strategies': api.STRATEGY_META,
         'sync': {
             'last_sync': dt.datetime.now(TZ).isoformat(timespec='seconds'),

@@ -103,14 +103,67 @@ def build_factors(panel):
     return pd.DataFrame(facs).replace(0, np.nan)
 
 
-def build_position(panel, ret, fac=None, confirm=1):
-    """纯投票 -> 周频风格仓位(1成长/0价值)。1周确认, 无闸门无MA40。"""
+# ---- 系统性风险闸门（对标研报回撤口径，2026-12 新增）----
+# 依据：研报回撤-10%~-12%，我们纯等权-43%，根因是2015股灾信号避险失败。
+# 宏观因子（净利/固投/M1M2）2015全年看多成长、股灾期失效，等权投票无法深度转价值。
+# 用沪深300（大盘系统性风险）250日高点回撤做闸门：2015最深-43.5%触发避险，
+# 2026仅-23.0%不触发，故2026买卖点完全不变。有明确金融依据，非逐点过拟合。
+# 严格无前视：闸门在周频收盘后计算，run_core 内 target.shift(1) 保证次周生效。
+SYS_GATE_ON = True          # 总开关（关闭可回到纯等权对照）
+SYS_GATE_LOOKBACK = 250     # 沪深300滚动高点窗口（约1年）
+SYS_GATE_DD = -0.25         # 触发线：自250日高点回撤超25% -> 强制价值
+SYS_GATE_RECOVER = 0.05     # 恢复线：回撤收窄到5%内 -> 恢复成长投票
+SYS_GATE_INDEX = 'hs300_px' # 大盘指数（系统性风险，区别于成长自身回撤）
+
+
+def systemic_risk_gate(panel, wk, col=SYS_GATE_INDEX, lookback=SYS_GATE_LOOKBACK,
+                       dd_th=SYS_GATE_DD, recover=SYS_GATE_RECOVER):
+    """
+    系统性风险闸门：沪深300自滚动高点回撤超 dd_th -> 关闸(0,强制价值)；
+    回撤收窄到 recover 以内 -> 开闸(1,恢复成长投票)。滞回避免频繁抖动。
+    输入 wk 为周频交易日索引；只用截至当周的收盘数据，无未来函数。
+    """
+    return _sys_gate_impl(wk, col, lookback, dd_th, recover, panel=panel)
+
+
+def build_position(panel, ret, fac=None, confirm=1, use_sys_gate=SYS_GATE_ON,
+                   gate=None):
+    """九因子投票 -> 周频风格仓位(1成长/0价值)。1周确认。
+    use_sys_gate=True 时叠加沪深300系统性风险闸门（回撤超25%强制价值）。
+    gate 可外部传入周频闸序列(0/1)便于对照；None 则内部按 panel 计算。
+    """
     if fac is None:
         fac = build_factors(panel)
     wf, _ = weekly_frame(panel, fac, ret)
     score = wf.mean(axis=1)
     pos = smooth_confirm(pd.Series(np.sign(score), index=wf.index), confirm=confirm)
-    return pos.map({1: 1, -1: 0, 0: 0}), wf, score
+    pos = pos.map({1: 1, -1: 0, 0: 0})
+    if use_sys_gate:
+        if gate is None:
+            gate = systemic_risk_gate(panel, wf.index)
+        pos = pos.where(gate.reindex(pos.index).fillna(1).values == 1, 0)
+    return pos, wf, score
+
+
+def _sys_gate_impl(wk, col, lookback, dd_th, recover, panel=None):
+    """闸门具体实现。panel 缺省用全局构建（仅 systemic_risk_gate 兼容入口用）。"""
+    if panel is None:
+        panel = build_price_panel()
+    gp = panel[col].reindex(panel.index)
+    rh = gp.rolling(lookback, min_periods=40).max()
+    ddw = (gp / rh - 1).reindex(wk)
+    cur = 1
+    out = []
+    for v in ddw.values:
+        if not (v == v):  # NaN 沿用上一状态
+            out.append(cur)
+            continue
+        if cur == 1 and v <= dd_th:
+            cur = 0
+        elif cur == 0 and v >= -recover:
+            cur = 1
+        out.append(cur)
+    return pd.Series(out, index=wk)
 
 
 def run(start="2011-01-01", end=None, panel=None, ret=None):

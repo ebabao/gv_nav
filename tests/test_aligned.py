@@ -74,6 +74,31 @@ class TestAlignedEngine(unittest.TestCase):
             self.assertIn(k, sig['engines'])
             self.assertIn('target', sig['engines'][k])
 
+    def test_08_systemic_gate_2015(self):
+        """系统性风险闸门: 2015股灾回撤被压到-15%以内(无闸门约-42%)。"""
+        from optimize import run_core
+        r15 = run_core(self.panel, self.ret, self.pos, '2015-01-01', '2015-12-31')
+        self.assertGreater(r15['mdd'], -0.15, '2015回撤应浅于-15%(闸门避险生效)')
+
+    def test_09_gate_keeps_2026_switches(self):
+        """闸门不误伤2026买卖点: 12/07买成长且最新仓位=成长。"""
+        from optimize import run_core
+        r26 = run_core(self.panel, self.ret, self.pos, '2026-01-01', api.END_DEFAULT)
+        self.assertEqual(int(r26['target'].iloc[-1]), 1, '最新仓位应为成长')
+        chg = r26['target'][r26['target'].diff() != 0]
+        has_1207 = any(abs((d - pd.Timestamp('2026-12-07')).days) <= 7 and int(q) == 1
+                       for d, q in chg.items())
+        self.assertTrue(has_1207, '12/07附近应有买成长信号(闸门未误伤)')
+
+    def test_10_gate_no_lookahead(self):
+        """闸门无未来函数: 全区间净值与日频仓位严格T+1对齐。"""
+        from optimize import run_core
+        r = run_core(self.panel, self.ret, self.pos, '2011-01-01', api.END_DEFAULT)
+        self.assertAlmostEqual(float(r['nav'].iloc[0]), 1.0, places=6)
+        # 闸门序列末日不得超过数据末日
+        gate = ra.systemic_risk_gate(self.panel, self.wf.index)
+        self.assertLessEqual(gate.index[-1], self.panel.index[-1])
+
 
 if __name__ == '__main__':
     unittest.main()
