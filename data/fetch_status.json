@@ -1,5 +1,5 @@
 {
-  "run_id": "20261211T192732",
+  "run_id": "20261212T194605",
   "summary": {
     "ok": 8,
     "current": 0,
@@ -111,48 +111,52 @@
       "item": "etf_cyb",
       "source": "sina_etf",
       "status": "ok",
-      "added": 2,
+      "added": 3,
       "dates": [
         "2026-12-09",
-        "2026-12-10"
+        "2026-12-10",
+        "2026-12-11"
       ],
-      "as_of": "2026-12-10",
+      "as_of": "2026-12-11",
       "degraded": false
     },
     {
       "item": "etf_kc50",
       "source": "sina_etf",
       "status": "ok",
-      "added": 2,
+      "added": 3,
       "dates": [
         "2026-12-09",
-        "2026-12-10"
+        "2026-12-10",
+        "2026-12-11"
       ],
-      "as_of": "2026-12-10",
+      "as_of": "2026-12-11",
       "degraded": false
     },
     {
       "item": "etf_div",
       "source": "sina_etf",
       "status": "ok",
-      "added": 2,
+      "added": 3,
       "dates": [
         "2026-12-09",
-        "2026-12-10"
+        "2026-12-10",
+        "2026-12-11"
       ],
-      "as_of": "2026-12-10",
+      "as_of": "2026-12-11",
       "degraded": false
     },
     {
       "item": "margin_sse",
       "source": "margin_em",
       "status": "ok",
-      "added": 2,
+      "added": 3,
       "dates": [
         "20261209",
-        "20261210"
+        "20261210",
+        "20261211"
       ],
-      "as_of": "20261210",
+      "as_of": "20261211",
       "degraded": false
     }
   ]
