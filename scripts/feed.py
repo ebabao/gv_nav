@@ -10,8 +10,9 @@
   meta.json / nav.json / overview.json / monthly.json / yearly.json /
   signal.json / factor.json / flow.json / drawdown.json / audit.json
 
-四策略：main(主引擎·研报对齐版) / aggressive(副引擎V4) / blend(组合版V4) /
-        premium(高配版·日频精准，v4.4 上线)
+五策略：main(主引擎·研报对齐版) / aggressive(副引擎V4) / blend(组合版V4) /
+        premium(高配版·日频精准，v4.4 上线) /
+        fifth(第五组合·四引擎等权补回版，v4.5 上线)
 """
 import os, sys, json, hashlib
 import datetime as dt
@@ -24,8 +25,9 @@ DATA = os.path.join(BASE, 'data')
 TZ = dt.timezone(dt.timedelta(hours=8))
 os.makedirs(DATA, exist_ok=True)
 
-# 看板四策略：main / aggressive / blend / premium(高配版·日频精准, v4.4上线)
-STRAT_KEYS = ['main', 'aggressive', 'blend', 'premium']
+# 看板五策略：main / aggressive / blend / premium(高配版·日频精准, v4.4上线)
+#            / fifth(第五组合·四引擎等权补回版, v4.5上线)
+STRAT_KEYS = ['main', 'aggressive', 'blend', 'premium', 'fifth']
 
 
 def r(x, n=6):
@@ -47,13 +49,13 @@ def build(data_fp='', sync_status='snapshot', fallback=False, fetch=None):
     meta = {
         'schema': api.SCHEMA,
         'name': '成长价值轮动 · 开源金工复刻版 (GV Rotation)',
-        'version': 'v4.4',
+        'version': 'v4.5',
         'start': api.START_DEFAULT, 'end': api.END_DEFAULT,
         'bars': len(navs['blend']),
         'as_of': str(navs['blend'].index[-1].date()),
         'data_fingerprint': data_fp,
         'price_convention': '成长=创业板ETF(159915)50%+科创50ETF(588000)50%; 价值=红利低波ETF(512890); 2019前价值腿用3.5%无风险代理(现金避险修复)',
-        'calc': '严格无前视T+1: 所有信号截至t-1收盘, t日执行; 周频调仓; 主引擎叠加沪深300系统性风险闸门(250日高点回撤超25%强制价值,收窄至5%恢复), 对标研报回撤; 资金因子2015-2019超大单/主力月频数据补齐(东方财富妙想); 高配版v4.4: 九因子日频等权+MA5平滑+5日确认+同一系统性风险闸门, 命中率26%->52%',
+        'calc': '严格无前视T+1: 所有信号截至t-1收盘, t日执行; 周频调仓; 主引擎叠加沪深300系统性风险闸门(250日高点回撤超25%强制价值,收窄至5%恢复), 对标研报回撤; 资金因子2015-2019超大单/主力月频数据补齐(东方财富妙想); 高配版v4.4: 九因子日频等权+MA5平滑+5日确认+同一系统性风险闸门, 命中率26%->52%; 第五组合v4.5: 主/高配/副/组合四引擎真实成长仓位等权平均、统一套ETF两腿, 无参数/无前视/样本外稳健, 不替换任何现有引擎',
         'strategies': api.STRATEGY_META,
         'sync': {
             'last_sync': dt.datetime.now(TZ).isoformat(timespec='seconds'),

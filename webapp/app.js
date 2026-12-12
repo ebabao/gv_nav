@@ -7,10 +7,11 @@ const STRATS={
   blend:{name:"组合版V4·过热熔断",short:"组合版V4",color:UP},
   aggressive:{name:"副引擎V4·积极版",short:"副引擎V4",color:"#2c5282"},
   main:{name:"主引擎·研报对齐版",short:"主引擎",color:"#8a99ab"},
-  premium:{name:"高配版·日频精准",short:"高配版",color:"#b8860b"}
+  premium:{name:"高配版·日频精准",short:"高配版",color:"#b8860b"},
+  fifth:{name:"第五组合·四引擎等权补回版",short:"等权补回版",color:"#7048e8"}
 };
 const CUR={v:"blend"};
-const KEYS=["blend","aggressive","main","premium"];
+const KEYS=["blend","aggressive","main","premium","fifth"];
 
 function cutRange(){
   const dates=D.dates, n=dates.length, last=dates[n-1];
@@ -61,6 +62,38 @@ function renderEquity(){
     return `<div><span>${STRATS[k].short}</span><b class="${cls(s.total)}">${pct(s.total)}</b></div>`;
   }).join("")+
   `<div><span>当前策略夏普</span><b class="${st.sharpe>=1?"up":"flat"}">${nf(st.sharpe)}</b></div>`;
+}
+
+// 补回效果对比：把主引擎/组合版/等权补回版三条净值按区间首点归一化叠加, 直观展示补回幅度。
+const cmpChart=echarts.init(document.getElementById("cmpChart"));
+const CMP_KEYS=["main","blend","fifth"];
+function renderCompare(){
+  const i=cutRange(),dates=D.dates.slice(i);
+  const seriesData={};CMP_KEYS.forEach(k=>{
+    const b=D.nav[k][i];seriesData[k]=dates.map((_,j)=>D.nav[k][i+j]/b);
+  });
+  cmpChart.setOption({
+    backgroundColor:"transparent",
+    tooltip:{trigger:"axis",backgroundColor:"#101b30",borderColor:"#2a4d7d",textStyle:{color:"#fff"},
+      formatter:ps=>{let s=ps[0].axisValue+"<br>";ps.forEach(p=>s+=p.marker+p.seriesName+"："+nf(p.value,3)+"<br>");return s;}},
+    legend:{data:CMP_KEYS.map(k=>STRATS[k].short),top:0,textStyle:{color:MUT}},
+    grid:{left:56,right:18,top:34,bottom:24},
+    xAxis:{type:"category",data:dates,axisLine:{lineStyle:{color:"#dde4ec"}},axisLabel:{color:MUT}},
+    yAxis:{type:"value",scale:true,axisLine:{lineStyle:{color:"#dde4ec"}},axisLabel:{color:MUT,formatter:v=>nf(v,2)},
+      splitLine:{lineStyle:{color:"#eef1f5"}}},
+    series:CMP_KEYS.map(k=>({name:STRATS[k].short,type:"line",data:seriesData[k],symbol:"none",
+      lineStyle:{width:k==="fifth"?2.6:1.4,color:STRATS[k].color,type:k==="main"?"dashed":"solid"},
+      itemStyle:{color:STRATS[k].color},
+      areaStyle:k==="fifth"?{color:"rgba(112,72,232,.08)"}:undefined}))
+  },true);
+  const sm=statsOf(seriesData.main),sb=statsOf(seriesData.blend),sf=statsOf(seriesData.fifth);
+  document.getElementById("cmpStats").innerHTML=
+    `<div><span>主引擎 年化</span><b>${pct(sm.ann)}</b></div>`+
+    `<div><span>组合版 年化</span><b>${pct(sb.ann)}</b></div>`+
+    `<div><span>等权补回版 年化</span><b class="${cls(sf.ann)}">${pct(sf.ann)}</b></div>`+
+    `<div><span>补回版 最大回撤</span><b class="down">${pct(sf.mdd)}</b></div>`+
+    `<div><span>补回版 夏普</span><b class="${sf.sharpe>=1?"up":""}">${nf(sf.sharpe)}</b></div>`+
+    `<div><span>较主引擎年化提升</span><b class="${cls(sf.ann-sm.ann)}">${((sf.ann-sm.ann)*100).toFixed(1)}pp</b></div>`;
 }
 
 function monthlyWinrate(key){
@@ -134,15 +167,18 @@ function renderYear(){
   const byYear={};KEYS.forEach(k=>{(D.years[k]||[]).forEach(r=>{byYear[r.year]=byYear[r.year]||{};byYear[r.year][k]=r;});});
   const years=Object.keys(byYear).sort((a,b)=>Number(a)-Number(b));
   document.getElementById("yearBody").innerHTML=years.map(y=>{
-    const b=byYear[y],r=b.blend||{},ag=b.aggressive||{},m=b.main||{},p=b.premium||{};
+    const b=byYear[y],r=b.blend||{},ag=b.aggressive||{},m=b.main||{},p=b.premium||{},f=b.fifth||{};
     const excess=(r.ret||0)-(m.ret||0);
+    const fexcess=(f.ret||0)-(m.ret||0);
     const c=x=>cls(x);
     return `<tr><td>${y}</td>
       <td class="${c(r.ret)}"><b>${pct(r.ret)}</b></td>
       <td class="${c(ag.ret)}">${pct(ag.ret)}</td>
       <td class="${c(m.ret)}">${pct(m.ret)}</td>
       <td class="${c(p.ret)}">${pct(p.ret)}</td>
+      <td class="${c(f.ret)}"><b>${pct(f.ret)}</b></td>
       <td class="${c(excess)}">${pct(excess)}</td>
+      <td class="${c(fexcess)}">${pct(fexcess)}</td>
       <td class="down">${pct(r.mdd)}</td>
       <td class="${c(r.sharpe)}">${nf(r.sharpe)}</td>
       <td>${nf(r.calmar)}</td></tr>`;}).join("");
@@ -158,7 +194,7 @@ function renderSignal(){
     (S.hot_fuse_active?'<span class="pill warn">过热熔断生效中（仓位降至30%）</span>':'');
 
   const eng=S.engines||{};
-  const order=['main','blend','premium','aggressive'];
+  const order=['main','blend','premium','fifth','aggressive'];
   document.getElementById("signalCard").innerHTML=order.map(k=>{
     const e=eng[k]; if(!e)return '';
     const w=e.growth_weight||0;
@@ -174,8 +210,8 @@ function renderSignal(){
       '<div class="sc-meta">上次调仓：'+chg+'<br>'+e.note+'</div>'+
     '</div>';
   }).join('');
-  document.getElementById("sigNote").innerHTML='<b>怎么读</b>：每个引擎给出「下一交易日该买什么」——成长=创业板ETF(159915)+科创50ETF(588000)，价值=红利低波ETF(512890)。'+
-    '仓位条从左到右为成长/价值占比；「上次调仓」显示最近一次换仓日期与已持有天数。四引擎信号各自独立计算，严格 T+1（信号截至当日收盘、次日执行、不偷看未来）。';
+  document.getElementById("sigNote").innerHTML='<b>怎么读</b>：每个引擎/组合给出「下一交易日该买什么」——成长=创业板ETF(159915)+科创50ETF(588000)，价值=红利低波ETF(512890)。'+
+    '仓位条从左到右为成长/价值占比；「上次调仓」显示最近一次换仓日期与已持有天数。四个引擎信号各自独立计算，等权补回版为四者仓位的均值（非独立策略）；严格 T+1（信号截至当日收盘、次日执行、不偷看未来）。';
 
   const hf=S.hot_fuse_dates||[];
   document.getElementById("hotFuse").innerHTML=hf.length
@@ -273,7 +309,9 @@ function renderAbout(){
     '<li><b>cooldown 回撤断路器</b>：回撤超阈值进入冷却期强制避险</li>'+
     '<li><b>过热熔断</b>：20日涨幅>20% 且高位回撤加速时降至 30% 仓位 40 个交易日</li>'+
     '</ul>'+
-    '<p class="note">'+D.meta.calc+'。全区间（2011-01-04 ~ '+D.meta.end+'）四引擎绩效：主引擎累计 '+pct(statsOf(D.nav.main).total)+'，副引擎V4 累计 '+pct(statsOf(D.nav.aggressive).total)+'，组合版V4 累计 '+pct(statsOf(D.nav.blend).total)+'，高配版累计 '+pct(statsOf(D.nav.premium).total)+'。</p>';
+    '<h3>第五组合（四引擎等权补回版） · 与主引擎的差异</h3>'+
+    '<p>不新建策略逻辑：把主引擎、高配版、副引擎V4、组合版V4 五个口径中的<b>四个引擎每日真实成长仓位取等权平均</b>，再统一套用 ETF 成长腿（创业板50%+科创50）/价值腿（红利低波512890）。这是六维度改进实证中<b>唯一有效</b>的补回手段——无新增参数、无前视、样本外全区间稳健；主引擎及各引擎均不替换。缺点是等权后仓位连续变动、调仓次数增加，且结果依赖四引擎共同有效。严格 T+1 不变。</p>'+
+    '<p class="note">'+D.meta.calc+'。全区间（2011-01-04 ~ '+D.meta.end+'）五策略累计：主引擎 '+pct(statsOf(D.nav.main).total)+'，副引擎V4 '+pct(statsOf(D.nav.aggressive).total)+'，组合版V4 '+pct(statsOf(D.nav.blend).total)+'，高配版 '+pct(statsOf(D.nav.premium).total)+'，等权补回版 '+pct(statsOf(D.nav.fifth).total)+'。</p>';
 }
 
 async function loadData(){
@@ -307,10 +345,11 @@ async function loadData(){
   document.getElementById('liveText').textContent='每日同步 · '+meta.as_of;
   try{
     const full=statsOf(D.nav.blend);
-    document.getElementById('hb_sub').innerHTML='九因子投票 × 系统性风险闸门 × 高配版日频精准 '+meta.version+' —— 组合版累计 <b>'+pct(full.total)+
-      '</b> · 年化 <b>'+pct(full.ann)+'</b> · 最大回撤 <b>'+pct(full.mdd)+'</b>';
+    const f=statsOf(D.nav.fifth);
+    document.getElementById('hb_sub').innerHTML='九因子投票 × 系统性风险闸门 × 高配版日频精准 × 四引擎等权补回版 '+meta.version+' —— 组合版累计 <b>'+pct(full.total)+
+      '</b> · 年化 <b>'+pct(full.ann)+'</b> · 最大回撤 <b>'+pct(full.mdd)+'</b> ｜ 等权补回版年化 <b>'+pct(f.ann)+'</b> · 回撤 <b>'+pct(f.mdd)+'</b>';
   }catch(e){}
-  renderKpis();renderEquity();renderPit();renderHeat();renderYear();renderSignal();renderFlow();renderFactor();renderAudit();renderAbout();
+  renderKpis();renderEquity();renderCompare();renderPit();renderHeat();renderYear();renderSignal();renderFlow();renderFactor();renderAudit();renderAbout();
 }
 let D=null;
 document.getElementById('refreshBtn').addEventListener('click',loadData);
@@ -322,14 +361,18 @@ document.querySelectorAll('#stratSeg button,#heatSeg button').forEach(b=>b.addEv
   CUR.v=b.dataset.s;
   renderKpis();renderHeat();
 }));
-document.querySelectorAll("#range button").forEach(b=>b.addEventListener("click",()=>{
-  document.querySelectorAll("#range button").forEach(x=>x.classList.remove("on"));
-  b.classList.add("on");renderEquity();
+document.querySelectorAll("#range button,#range2 button").forEach(b=>b.addEventListener("click",()=>{
+  const r=b.dataset.r;
+  // 两个区间按钮组联动：选中的档位在两组里同步高亮, cutRange() 仍以 #range 为准
+  document.querySelectorAll("#range button,#range2 button").forEach(x=>{
+    x.classList.toggle("on",x.dataset.r===r);
+  });
+  renderEquity();renderCompare();
 }));
 document.querySelectorAll(".navlinks a").forEach(a=>a.addEventListener("click",()=>{
   document.querySelectorAll(".navlinks a").forEach(x=>x.classList.remove("on"));a.classList.add("on");
 }));
-window.addEventListener('resize',()=>{try{eqChart.resize();}catch(e){}try{ddChart.resize();}catch(e){}});
+window.addEventListener('resize',()=>{try{eqChart.resize();}catch(e){}try{cmpChart.resize();}catch(e){}try{ddChart.resize();}catch(e){}});
 loadData().catch(e=>{
   document.getElementById('syncPills').innerHTML='<span class="pill err">数据加载失败：'+e.message+'</span>';
   document.getElementById('live').className='live bad';

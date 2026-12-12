@@ -18,6 +18,8 @@ BASELINE = {
     'blend':      {'cagr': 0.2078, 'mdd': -0.1792, 'sharpe': 1.10, 'final': 19.97},
     # 高配版·日频精准 v4.4 上线：命中率52%、ETF年化高于主引擎、回撤更浅。
     'premium':    {'cagr': 0.2234, 'mdd': -0.2204, 'sharpe': 1.12, 'final': 24.44},
+    # 第五组合·四引擎等权补回版 v4.5 上线：四引擎真实仓位等权，回撤最浅、夏普/卡玛最高。
+    'fifth':      {'cagr': 0.2056, 'mdd': -0.1626, 'sharpe': 1.18, 'final': 19.38},
 }
 TOL = {'cagr': 0.005, 'mdd': 0.005, 'sharpe': 0.03, 'final': 0.15}
 
@@ -72,6 +74,19 @@ class TestStrategyBaseline(unittest.TestCase):
         rows = api.rebalance_log()
         self.assertTrue(any(r['engine'] == 'premium' for r in rows),
                         '调仓流水应包含高配版(premium)记录')
+
+    def test_07_fifth_contract(self):
+        """第五组合契约：等权补回版回撤最浅、信号含 fifth、流水含 fifth。"""
+        s = api.summarize(self.navs['fifth'])
+        self.assertGreater(s['mdd'], api.summarize(self.navs['main'])['mdd'],
+                           '等权补回版回撤应浅于主引擎')
+        self.assertGreater(s['mdd'], api.summarize(self.navs['premium'])['mdd'],
+                           '等权补回版回撤应浅于高配版')
+        sig = api.latest_signal()
+        self.assertIn('fifth', sig['engines'], '信号应包含第五组合')
+        rows = api.rebalance_log()
+        self.assertTrue(any(r['engine'] == 'fifth' for r in rows),
+                        '调仓流水应包含第五组合(fifth)记录')
 
 
 class TestAPIMore(unittest.TestCase):

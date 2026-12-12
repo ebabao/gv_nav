@@ -7,7 +7,7 @@
 <div class="brand"><span class="mark">GV</span></div>
 <div class="navlinks" id="navlinks">
 <a href="#overview" class="on">绩效概览</a><a href="#equity">净值走势</a>
-<a href="#pit">爬坑体验</a><a href="#monthly">月度收益</a>
+<a href="#compare">补回对比</a><a href="#pit">爬坑体验</a><a href="#monthly">月度收益</a>
 <a href="#yearly">年度表现</a><a href="#signal">信号与仓位</a><a href="#factor">因子监控</a><a href="#about">策略说明</a>
 </div>
 <div class="live" id="live"><i></i><span id="liveText">接口加载中</span></div>
@@ -16,7 +16,7 @@
 <div class="wrap" style="padding-bottom:0">
 <div class="hero-eyebrow" id="hb_eyebrow">GROWTH-VALUE STYLE ROTATION</div>
 <h1 id="hb_title">成长价值轮动<span class="dot">·</span>净值看板</h1>
-<div class="hero-sub" id="hb_sub">九因子投票 × 系统性风险闸门 × 高配版日频精准 v4.4 —— 每日自动同步</div>
+<div class="hero-sub" id="hb_sub">九因子投票 × 系统性风险闸门 × 高配版日频精准 × 四引擎等权补回版 v4.5 —— 每日自动同步</div>
 </div>
 </div>
 <style>
@@ -76,7 +76,7 @@
 <div class="card"><div class="ctrl" style="padding:12px 14px 0">
 <span class="lab">策略</span>
 <div class="seg" id="stratSeg">
-<button data-s="blend" class="on">组合版V4</button><button data-s="aggressive">副引擎V4</button><button data-s="main">主引擎</button><button data-s="premium">高配版</button>
+<button data-s="blend" class="on">组合版V4</button><button data-s="aggressive">副引擎V4</button><button data-s="main">主引擎</button><button data-s="premium">高配版</button><button data-s="fifth">等权补回版</button>
 </div>
 </div><div class="kpis" id="kpis"></div></div>
 <div class="note" id="basisNote"></div>
@@ -95,7 +95,23 @@
 </div>
 <div class="chartbox"><div id="eqChart" class="chart"></div></div>
 <div class="stats" id="eqStats"></div>
-<div class="body"><div class="note">四条净值均按区间首点归一化：红=组合版V4（主线）、蓝=副引擎V4、灰=主引擎、金=高配版（日频精准）。红涨绿跌遵循 A 股习惯。</div></div>
+<div class="body"><div class="note">五条净值均按区间首点归一化：红=组合版V4（主线）、蓝=副引擎V4、灰=主引擎、金=高配版（日频精准）、紫=等权补回版（第五组合）。红涨绿跌遵循 A 股习惯。</div></div>
+</div>
+</section>
+<section class="sec" id="compare">
+<h2>补回效果对比（等权补回版）</h2>
+<div class="card">
+<div class="ctrl"><span class="lab">区间</span>
+<div class="seg" id="range2">
+<button data-r="1m">近1月</button><button data-r="3m">近3月</button>
+<button data-r="6m">近6月</button><button data-r="ytd">今年以来</button>
+<button data-r="1y">近1年</button><button data-r="3y">近3年</button>
+<button data-r="all" class="on">全部</button>
+</div>
+</div>
+<div class="chartbox"><div id="cmpChart" class="chart"></div></div>
+<div class="stats" id="cmpStats"></div>
+<div class="body"><div class="note">灰虚线=主引擎、红=组合版V4、紫=等权补回版（第五组合），均按区间首点归一化。等权补回版把四个引擎的真实成长仓位取均值，抹平单一引擎的择时波动，用于直观对比「补回」前后的净值/年化/回撤差异；均值口径与上方五线对比图一致，红涨绿跌遵循 A 股习惯。</div></div>
 </div>
 </section>
 <section class="sec" id="pit">
@@ -112,7 +128,7 @@
 <div class="ctrl" style="padding:12px 14px 0">
 <span class="lab">策略</span>
 <div class="seg" id="heatSeg">
-<button data-s="blend" class="on">组合版V4</button><button data-s="aggressive">副引擎V4</button><button data-s="main">主引擎</button><button data-s="premium">高配版</button>
+<button data-s="blend" class="on">组合版V4</button><button data-s="aggressive">副引擎V4</button><button data-s="main">主引擎</button><button data-s="premium">高配版</button><button data-s="fifth">等权补回版</button>
 </div>
 </div><div class="body"><div class="heat" id="heat"></div>
 <div class="note">红涨绿跌（A 股习惯）；色深按当月幅度相对全样本最大月收益线性映射。数据由真实净值序列现场计算。</div>
@@ -120,10 +136,10 @@
 </section>
 <section class="sec" id="yearly">
 <h2>年度表现</h2>
-<div class="card"><h3>分年统计（四引擎对比）</h3><div class="tw"><table>
-<thead><tr><th>年份</th><th>组合版V4</th><th>副引擎V4</th><th>主引擎</th><th>高配版</th><th>组合-主超额</th><th>组合最大回撤</th><th>组合夏普</th><th>组合卡玛</th></tr></thead>
+<div class="card"><h3>分年统计（五策略对比）</h3><div class="tw"><table>
+<thead><tr><th>年份</th><th>组合版V4</th><th>副引擎V4</th><th>主引擎</th><th>高配版</th><th>等权补回版</th><th>组合-主超额</th><th>补回版-主超额</th><th>组合最大回撤</th><th>组合夏普</th><th>组合卡玛</th></tr></thead>
 <tbody id="yearBody"></tbody></table></div>
-<div class="body"><div class="note">按自然年统计；2011 与 2026 为不足整年区间，年化类指标不做跨年外推。2011~2018 价值腿以 3.5% 无风险收益代理（512890 上市前修复，属模拟假设）。</div></div>
+<div class="body"><div class="note">按自然年统计；2011 与 2026 为不足整年区间，年化类指标不做跨年外推。2011~2018 价值腿以 3.5% 无风险收益代理（512890 上市前修复，属模拟假设）。「补回版-主超额」= 等权补回版收益 − 主引擎收益，用于观察补回效果。</div></div>
 </div>
 </section>
 <section class="sec" id="signal">

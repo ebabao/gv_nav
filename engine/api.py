@@ -8,12 +8,14 @@
   - 三策略统一到「严格无前视 T+1」口径；
   - 每个接口返回纯数据结构(Series/dict)，不依赖前端。
 
-四策略：
+五策略：
   main    主引擎·研报对齐版 (九因子周频投票+系统性风险闸门，闸门0/1)
   aggressive 副引擎V4 (牛市满仓+连续动量仓位+集中持仓)
   blend   组合版V4 (副引擎V4 + 过热熔断，收益回撤明显双超)
   premium 高配版·日频精准 (九因子日频等权+MA5平滑+5日确认+系统性风险闸门；
                           命中率26%->52%、ETF年化28%->34%，2026节点相对主引擎偏移)
+  fifth   第五组合·四引擎等权补回版 (main/premium/aggressive/blend 真实仓位等权平均,
+          统一套 ETF 两腿; 无参数/无前视/样本外稳健, 不替换任何现有引擎)
 """
 import os, sys
 
@@ -28,7 +30,7 @@ import pandas as pd
 import aggressive_v4 as v4
 import blend_v4 as b4
 from unified_baseline import sim as sim_main
-from strict_framework import GR, GP_CLEAN, DA, metrics as calc_metrics
+from strict_framework import GR, GP_CLEAN, DA, VR, metrics as calc_metrics
 
 SCHEMA = 'growth-value-rotation-nav/v1'
 START_DEFAULT = '2011-01-01'
@@ -45,6 +47,8 @@ STRATEGY_META = {
                    'desc': '副引擎V4+过热熔断，收益回撤双超，严格T+1'},
     'premium':    {'name': '高配版·日频精准', 'short': '高配版',
                    'desc': '九因子日频等权+MA5平滑+5日确认+系统性风险闸门，方向命中率52%，严格T+1'},
+    'fifth':      {'name': '第五组合·四引擎等权补回版', 'short': '等权补回版',
+                   'desc': '主/高配/副/组合四引擎真实成长仓位等权平均，统一套ETF两腿；无参数、无前视、样本外稳健，严格T+1'},
 }
 
 # 主引擎已扶正为研报对齐版（research_aligned）。全区间日频仓位/净值同源缓存，
@@ -118,11 +122,74 @@ def _nav_blend(start=START_DEFAULT, end=END_DEFAULT):
     return b4.run(start=start, end=end, verbose=False)['nav']
 
 
+# 第五组合·四引擎等权补回版：四引擎真实成长仓位等权平均，统一套 ETF 两腿。
+# 复用现有引擎, 不重写任何策略逻辑; 副/组合的每日真实仓位由复刻 v4/b4 run() 循环得到
+# (断路器/过热熔断与引擎逐日一致), 主/高配直接取同源缓存的 hold。严格 T+1、无参数、无前视。
+_FIFTH_CACHE = {}
+def _rebuild_engine_w(kind):
+    """复刻 v4/b4 run() 的逐日真实成长仓位(含断路器/过热熔断), 与引擎净值同源。"""
+    btd = DA[(DA >= pd.Timestamp(START_DEFAULT)) & (DA <= pd.Timestamp(END_DEFAULT))]
+    g_ = v4.GLEG.reindex(btd).fillna(0).values
+    v_ = VR.reindex(btd).fillna(0).values
+    rd = v4.REG.reindex(btd).fillna(0).values
+    gd = v4.GP.reindex(btd).fillna(0).clip(0, 1).values
+    hot = b4.hot_signal().reindex(btd).fillna(False).values if kind == 'blend' else None
+    from backtest import COMM as _COMM, SLIP as _SLIP
+    nav = 1.0; peak = 1.0; ce = -1; he = -1; prev = 0.0; ws = []
+    for j in range(len(btd)):
+        if j <= ce:
+            w = 0.0
+        else:
+            w = 1.0 if rd[j] == 1 else float(gd[j])
+            if kind == 'blend':
+                if j > he and hot[j]:
+                    he = j + b4.HOLD
+                if j <= he:
+                    w = w * b4.CAP
+        ar = w*g_[j] + (1-w)*v_[j]
+        tr = abs(w-prev)
+        nav *= (1 + ar - tr*(_COMM+_SLIP))
+        if nav > peak: peak = nav
+        if nav/peak-1 <= -0.12 and j > ce:
+            ce = j + 10; peak = nav
+        ws.append(w); prev = w
+    return pd.Series(ws, index=btd)
+
+
+def _fifth_series():
+    """全区间日频: hold(四引擎等权真实仓位)/nav(ETF两腿口径净值)。"""
+    if 'ready' not in _FIFTH_CACHE:
+        from backtest import calc_etf_returns as _cet, COMM as _COMM, SLIP as _SLIP
+        from strategy import build_price_panel as _bpp
+        panel = _bpp(); IDX = panel.index
+        ret = _cet(panel)
+        rge = ret['growth_leg'].fillna(0); rve = ret['value_leg'].fillna(0)
+        W = pd.DataFrame({
+            'main': _main_series()['hold'].reindex(IDX).fillna(0),
+            'premium': _premium_series()['hold'].reindex(IDX).fillna(0),
+            'aggressive': _rebuild_engine_w('agg').reindex(IDX).fillna(0),
+            'blend': _rebuild_engine_w('blend').reindex(IDX).fillna(0),
+        })
+        hold = W.mean(axis=1)
+        ar = (hold*rge + (1-hold)*rve).fillna(0) - hold.diff().abs().fillna(0)*(_COMM+_SLIP)
+        nav = (1+ar).cumprod()
+        _FIFTH_CACHE.update({'ready': True, 'hold': hold, 'nav': nav})
+    return _FIFTH_CACHE
+
+
+def _nav_fifth(start=START_DEFAULT, end=END_DEFAULT):
+    nav = _fifth_series()['nav'].copy()
+    m = (nav.index >= pd.Timestamp(start)) & (nav.index <= pd.Timestamp(end))
+    nav = nav[m]
+    return nav / nav.iloc[0]
+
+
 NAV_BUILDERS = {
     'main': _nav_main,
     'aggressive': _nav_aggressive,
     'blend': _nav_blend,
     'premium': _nav_premium,
+    'fifth': _nav_fifth,
 }
 
 
@@ -269,9 +336,12 @@ def _engine_positions():
     # 高配版：日频精准合成(九因子日频等权+MA5+5日确认+系统性风险闸门)的目标仓位
     pos_premium = _premium_series()['target'].reindex(DA, method='ffill').fillna(0)
 
+    # 第五组合：四引擎真实成长仓位等权平均（目标信号即等权仓位本身，无额外滞后）
+    pos_fifth = _fifth_series()['hold'].reindex(DA, method='ffill').fillna(0)
+
     return {
         'main': pos_main, 'aggressive': pos_agg, 'blend': pos_blend,
-        'premium': pos_premium,
+        'premium': pos_premium, 'fifth': pos_fifth,
         'bull': bool(rd.iloc[-1] == 1),
         'in_fuse': in_fuse, 'fuse_dates': fuse_dates,
     }
@@ -288,15 +358,16 @@ def _rebalance_action(old, new):
 
 
 def rebalance_log(threshold=0.05):
-    """调仓流水：主引擎、组合版、高配版每次有效成长仓位变动(绝对变化>=threshold)记一条，
-    按日期倒序（最近在前）、同日按 主/组合/高配 排列。副引擎V4不纳入流水。
+    """调仓流水：主引擎、组合版、高配版、第五组合每次有效成长仓位变动(绝对变化>=threshold)记一条，
+    按日期倒序（最近在前）、同日按 主/组合/高配/第五 排列。副引擎V4不纳入流水。
 
     threshold 默认 5%：过滤连续动量仓位的日内噪音，保留真实调仓动作。
     高配版为日频精准仓位(0/1满仓切换), 每次切换即为一次真实调仓, 全部纳入流水。
+    第五组合为四引擎等权连续仓位, 等权后变动>=5% 记为一次真实调仓。
     """
     pos = _engine_positions()
     rows = []
-    order = ['main', 'blend', 'premium']
+    order = ['main', 'blend', 'premium', 'fifth']
     for k in order:
         s = pos[k]
         prev = None
@@ -471,6 +542,7 @@ def latest_signal():
     pos = _engine_positions()
     pos_main, pos_agg, pos_blend = pos['main'], pos['aggressive'], pos['blend']
     pos_premium = pos['premium']
+    pos_fifth = pos['fifth']
     is_bull = pos['bull']
     in_fuse = pos['in_fuse']
     fuse_dates = pos['fuse_dates']
@@ -491,6 +563,8 @@ def latest_signal():
                                     '副引擎之上叠加过热熔断（极端过热降至30%仓位）'),
             'premium': _engine_signal(pos_premium, STRATEGY_META['premium']['name'],
                                       '九因子日频等权+MA5平滑+5日确认，命中率52%；2026节点相对主引擎略偏移'),
+            'fifth': _engine_signal(pos_fifth, STRATEGY_META['fifth']['name'],
+                                    '主/高配/副/组合四引擎真实仓位等权平均，平滑波动、补回跑输年份；无参数、严格T+1'),
         },
     }
     # 兼容旧版字段：默认展示组合版
