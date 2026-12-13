@@ -1,115 +1,120 @@
 {
-  "run_id": "20261213T080931",
+  "run_id": "20261213T172953",
   "summary": {
-    "ok": 8,
-    "current": 0,
-    "fail": 0,
-    "skip": 0
+    "ok": 0,
+    "current": 7,
+    "fail": 10,
+    "skip": 1
   },
   "rows": [
     {
       "item": "growth_idx",
       "source": "tx",
-      "status": "ok",
-      "added": 3,
-      "dates": [
-        "2026-12-09",
-        "2026-12-10",
-        "2026-12-11"
-      ],
-      "as_of": "2026-12-11",
-      "degraded": false
+      "status": "fail",
+      "reason": "stock_zh_index_daily_tx 已在 1.20.44 更名为 index_zh_daily_tx，请改用 ak.index_zh_daily_tx；参数与返回的列也可能有调整，用 ak.interface_info(\"ind"
+    },
+    {
+      "item": "growth_idx",
+      "source": "sina",
+      "status": "fail",
+      "reason": "stock_zh_index_daily 已在 1.20.44 更名为 index_zh_daily_sina，请改用 ak.index_zh_daily_sina；参数与返回的列也可能有调整，用 ak.interface_info(\"in"
+    },
+    {
+      "item": "growth_idx",
+      "source": "bs",
+      "status": "current",
+      "as_of": "2026-12-11"
     },
     {
       "item": "value_idx",
       "source": "tx",
-      "status": "ok",
-      "added": 3,
-      "dates": [
-        "2026-12-09",
-        "2026-12-10",
-        "2026-12-11"
-      ],
-      "as_of": "2026-12-11",
-      "degraded": false
+      "status": "fail",
+      "reason": "stock_zh_index_daily_tx 已在 1.20.44 更名为 index_zh_daily_tx，请改用 ak.index_zh_daily_tx；参数与返回的列也可能有调整，用 ak.interface_info(\"ind"
+    },
+    {
+      "item": "value_idx",
+      "source": "sina",
+      "status": "fail",
+      "reason": "stock_zh_index_daily 已在 1.20.44 更名为 index_zh_daily_sina，请改用 ak.index_zh_daily_sina；参数与返回的列也可能有调整，用 ak.interface_info(\"in"
+    },
+    {
+      "item": "value_idx",
+      "source": "bs",
+      "status": "current",
+      "as_of": "2026-12-11"
     },
     {
       "item": "cyb_idx",
       "source": "tx",
-      "status": "ok",
-      "added": 3,
-      "dates": [
-        "2026-12-09",
-        "2026-12-10",
-        "2026-12-11"
-      ],
-      "as_of": "2026-12-11",
-      "degraded": false
+      "status": "fail",
+      "reason": "stock_zh_index_daily_tx 已在 1.20.44 更名为 index_zh_daily_tx，请改用 ak.index_zh_daily_tx；参数与返回的列也可能有调整，用 ak.interface_info(\"ind"
+    },
+    {
+      "item": "cyb_idx",
+      "source": "sina",
+      "status": "fail",
+      "reason": "stock_zh_index_daily 已在 1.20.44 更名为 index_zh_daily_sina，请改用 ak.index_zh_daily_sina；参数与返回的列也可能有调整，用 ak.interface_info(\"in"
+    },
+    {
+      "item": "cyb_idx",
+      "source": "bs",
+      "status": "current",
+      "as_of": "2026-12-11"
     },
     {
       "item": "hs300",
       "source": "tx",
-      "status": "ok",
-      "added": 3,
-      "dates": [
-        "2026-12-09",
-        "2026-12-10",
-        "2026-12-11"
-      ],
-      "as_of": "2026-12-11",
-      "degraded": false
+      "status": "fail",
+      "reason": "stock_zh_index_daily_tx 已在 1.20.44 更名为 index_zh_daily_tx，请改用 ak.index_zh_daily_tx；参数与返回的列也可能有调整，用 ak.interface_info(\"ind"
+    },
+    {
+      "item": "hs300",
+      "source": "sina",
+      "status": "fail",
+      "reason": "stock_zh_index_daily 已在 1.20.44 更名为 index_zh_daily_sina，请改用 ak.index_zh_daily_sina；参数与返回的列也可能有调整，用 ak.interface_info(\"in"
+    },
+    {
+      "item": "hs300",
+      "source": "bs",
+      "status": "current",
+      "as_of": "2026-12-11"
     },
     {
       "item": "etf_cyb",
       "source": "sina_etf",
-      "status": "ok",
-      "added": 3,
-      "dates": [
-        "2026-12-09",
-        "2026-12-10",
-        "2026-12-11"
-      ],
-      "as_of": "2026-12-11",
-      "degraded": false
+      "status": "current",
+      "as_of": "2026-12-11"
     },
     {
       "item": "etf_kc50",
       "source": "sina_etf",
-      "status": "ok",
-      "added": 3,
-      "dates": [
-        "2026-12-09",
-        "2026-12-10",
-        "2026-12-11"
-      ],
-      "as_of": "2026-12-11",
-      "degraded": false
+      "status": "current",
+      "as_of": "2026-12-11"
     },
     {
       "item": "etf_div",
       "source": "sina_etf",
-      "status": "ok",
-      "added": 3,
-      "dates": [
-        "2026-12-09",
-        "2026-12-10",
-        "2026-12-11"
-      ],
-      "as_of": "2026-12-11",
-      "degraded": false
+      "status": "current",
+      "as_of": "2026-12-11"
     },
     {
       "item": "margin_sse",
       "source": "margin_em",
-      "status": "ok",
-      "added": 3,
-      "dates": [
-        "20261209",
-        "20261210",
-        "20261211"
-      ],
-      "as_of": "20261211",
-      "degraded": false
+      "status": "fail",
+      "reason": "Expecting value: line 1 column 1 (char 0)"
+    },
+    {
+      "item": "margin_sse",
+      "source": "margin_bs",
+      "status": "fail",
+      "reason": "baostock 无融资余额字段，跳过"
+    },
+    {
+      "item": "margin_sse",
+      "source": null,
+      "status": "skip",
+      "reason": "所有源均失败，保留旧数据",
+      "as_of": "20261211"
     }
   ]
 }
