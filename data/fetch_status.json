@@ -1,10 +1,10 @@
 {
-  "run_id": "20261213T172953",
+  "run_id": "20261214T175515",
   "summary": {
-    "ok": 0,
-    "current": 7,
-    "fail": 10,
-    "skip": 1
+    "ok": 4,
+    "current": 4,
+    "fail": 8,
+    "skip": 0
   },
   "rows": [
     {
@@ -22,8 +22,13 @@
     {
       "item": "growth_idx",
       "source": "bs",
-      "status": "current",
-      "as_of": "2026-12-11"
+      "status": "ok",
+      "added": 1,
+      "dates": [
+        "2026-12-14"
+      ],
+      "as_of": "2026-12-14",
+      "degraded": false
     },
     {
       "item": "value_idx",
@@ -40,8 +45,13 @@
     {
       "item": "value_idx",
       "source": "bs",
-      "status": "current",
-      "as_of": "2026-12-11"
+      "status": "ok",
+      "added": 1,
+      "dates": [
+        "2026-12-14"
+      ],
+      "as_of": "2026-12-14",
+      "degraded": false
     },
     {
       "item": "cyb_idx",
@@ -58,8 +68,13 @@
     {
       "item": "cyb_idx",
       "source": "bs",
-      "status": "current",
-      "as_of": "2026-12-11"
+      "status": "ok",
+      "added": 1,
+      "dates": [
+        "2026-12-14"
+      ],
+      "as_of": "2026-12-14",
+      "degraded": false
     },
     {
       "item": "hs300",
@@ -76,8 +91,13 @@
     {
       "item": "hs300",
       "source": "bs",
-      "status": "current",
-      "as_of": "2026-12-11"
+      "status": "ok",
+      "added": 1,
+      "dates": [
+        "2026-12-14"
+      ],
+      "as_of": "2026-12-14",
+      "degraded": false
     },
     {
       "item": "etf_cyb",
@@ -100,20 +120,7 @@
     {
       "item": "margin_sse",
       "source": "margin_em",
-      "status": "fail",
-      "reason": "Expecting value: line 1 column 1 (char 0)"
-    },
-    {
-      "item": "margin_sse",
-      "source": "margin_bs",
-      "status": "fail",
-      "reason": "baostock 无融资余额字段，跳过"
-    },
-    {
-      "item": "margin_sse",
-      "source": null,
-      "status": "skip",
-      "reason": "所有源均失败，保留旧数据",
+      "status": "current",
       "as_of": "20261211"
     }
   ]
