@@ -1,10 +1,10 @@
 {
-  "run_id": "20261220T083223",
+  "run_id": "20261221T085737",
   "summary": {
-    "ok": 8,
+    "ok": 7,
     "current": 0,
-    "fail": 8,
-    "skip": 0
+    "fail": 10,
+    "skip": 1
   },
   "rows": [
     {
@@ -163,17 +163,21 @@
     {
       "item": "margin_sse",
       "source": "margin_em",
-      "status": "ok",
-      "added": 5,
-      "dates": [
-        "20261214",
-        "20261215",
-        "20261216",
-        "20261217",
-        "20261218"
-      ],
-      "as_of": "20261218",
-      "degraded": false
+      "status": "fail",
+      "reason": "('Connection aborted.', ConnectionResetError(104, 'Connection reset by peer'))"
+    },
+    {
+      "item": "margin_sse",
+      "source": "margin_bs",
+      "status": "fail",
+      "reason": "baostock 无融资余额字段，跳过"
+    },
+    {
+      "item": "margin_sse",
+      "source": null,
+      "status": "skip",
+      "reason": "所有源均失败，保留旧数据",
+      "as_of": "20261211"
     }
   ]
 }
