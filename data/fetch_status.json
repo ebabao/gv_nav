@@ -1,10 +1,10 @@
 {
-  "run_id": "20261221T085737",
+  "run_id": "20261222T110402",
   "summary": {
-    "ok": 7,
+    "ok": 8,
     "current": 0,
-    "fail": 10,
-    "skip": 1
+    "fail": 8,
+    "skip": 0
   },
   "rows": [
     {
@@ -23,15 +23,16 @@
       "item": "growth_idx",
       "source": "bs",
       "status": "ok",
-      "added": 5,
+      "added": 6,
       "dates": [
         "2026-12-14",
         "2026-12-15",
         "2026-12-16",
         "2026-12-17",
-        "2026-12-18"
+        "2026-12-18",
+        "2026-12-21"
       ],
-      "as_of": "2026-12-18",
+      "as_of": "2026-12-21",
       "degraded": false
     },
     {
@@ -50,15 +51,16 @@
       "item": "value_idx",
       "source": "bs",
       "status": "ok",
-      "added": 5,
+      "added": 6,
       "dates": [
         "2026-12-14",
         "2026-12-15",
         "2026-12-16",
         "2026-12-17",
-        "2026-12-18"
+        "2026-12-18",
+        "2026-12-21"
       ],
-      "as_of": "2026-12-18",
+      "as_of": "2026-12-21",
       "degraded": false
     },
     {
@@ -77,15 +79,16 @@
       "item": "cyb_idx",
       "source": "bs",
       "status": "ok",
-      "added": 5,
+      "added": 6,
       "dates": [
         "2026-12-14",
         "2026-12-15",
         "2026-12-16",
         "2026-12-17",
-        "2026-12-18"
+        "2026-12-18",
+        "2026-12-21"
       ],
-      "as_of": "2026-12-18",
+      "as_of": "2026-12-21",
       "degraded": false
     },
     {
@@ -104,80 +107,81 @@
       "item": "hs300",
       "source": "bs",
       "status": "ok",
-      "added": 5,
+      "added": 6,
       "dates": [
         "2026-12-14",
         "2026-12-15",
         "2026-12-16",
         "2026-12-17",
-        "2026-12-18"
+        "2026-12-18",
+        "2026-12-21"
       ],
-      "as_of": "2026-12-18",
+      "as_of": "2026-12-21",
       "degraded": false
     },
     {
       "item": "etf_cyb",
       "source": "sina_etf",
       "status": "ok",
-      "added": 5,
+      "added": 6,
       "dates": [
         "2026-12-14",
         "2026-12-15",
         "2026-12-16",
         "2026-12-17",
-        "2026-12-18"
+        "2026-12-18",
+        "2026-12-21"
       ],
-      "as_of": "2026-12-18",
+      "as_of": "2026-12-21",
       "degraded": false
     },
     {
       "item": "etf_kc50",
       "source": "sina_etf",
       "status": "ok",
-      "added": 5,
+      "added": 6,
       "dates": [
         "2026-12-14",
         "2026-12-15",
         "2026-12-16",
         "2026-12-17",
-        "2026-12-18"
+        "2026-12-18",
+        "2026-12-21"
       ],
-      "as_of": "2026-12-18",
+      "as_of": "2026-12-21",
       "degraded": false
     },
     {
       "item": "etf_div",
       "source": "sina_etf",
       "status": "ok",
-      "added": 5,
+      "added": 6,
       "dates": [
         "2026-12-14",
         "2026-12-15",
         "2026-12-16",
         "2026-12-17",
-        "2026-12-18"
+        "2026-12-18",
+        "2026-12-21"
       ],
-      "as_of": "2026-12-18",
+      "as_of": "2026-12-21",
       "degraded": false
     },
     {
       "item": "margin_sse",
       "source": "margin_em",
-      "status": "fail",
-      "reason": "('Connection aborted.', ConnectionResetError(104, 'Connection reset by peer'))"
-    },
-    {
-      "item": "margin_sse",
-      "source": "margin_bs",
-      "status": "fail",
-      "reason": "baostock 无融资余额字段，跳过"
-    },
-    {
-      "item": "margin_sse",
-      "source": null,
-      "status": "skip",
-      "reason": "所有源均失败，保留旧数据",
-      "as_of": "20261211"
+      "status": "ok",
+      "added": 6,
+      "dates": [
+        "20261214",
+        "20261215",
+        "20261216",
+        "20261217",
+        "20261218",
+        "20261221"
+      ],
+      "as_of": "20261221",
+      "degraded": false
     }
   ]
 }
