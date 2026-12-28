@@ -52,10 +52,10 @@ class TestAlignedEngine(unittest.TestCase):
         self.assertAlmostEqual(float(r['nav'].iloc[0]), 1.0, places=6)
 
     def test_05_perf_reasonable(self):
-        """对齐版绩效在合理区间(2026年化>40%, 回撤>-20%)。"""
+        """对齐版绩效在合理区间：2026不足整年约束累计收益与回撤，不对不足整年做年化硬阈值。"""
         from optimize import run_core
         r = run_core(self.panel, self.ret, self.pos, '2026-01-01', api.END_DEFAULT)
-        self.assertGreater(r['ann'], 0.40, '2026年化应>40%')
+        self.assertGreater(r['total'], 0.20, f"2026区间累计收益应>20%, 实际{r['total']:.4f}")
         self.assertGreater(r['mdd'], -0.20, '2026回撤应浅于-20%')
 
     def test_06_api_interface(self):

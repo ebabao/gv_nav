@@ -9,17 +9,14 @@ import api
 # 冻结基线（来自已交付报告，严格无前视T+1口径）
 # 主引擎已于 2026-12 扶正为研报对齐版（周频九因子投票，无闸门无MA40），基线随之更新；
 # 副引擎V4 / 组合版V4 未改动，基线保持不变。
+# v4.6 冻结基线：回测区间 2021-01-04 起 + 统一价格清洗(512890 1:2拆分复权/官方停牌延续)。
+# 2021 年前行情仅用于因子预热，不计入绩效；价格已经清洗，不再含 -51.13% 拆分假跌幅。
 BASELINE = {
-    # 主引擎2026-12新增沪深300系统性风险闸门：回撤-43%->-26%、年化15.85%->18.63%、夏普0.73->1.01。
-    # 2026-12补2015-2019超大单/主力资金月频数据（东方财富妙想，与现有83月重叠验证0差异）：
-    # 资金因子覆盖2020->2015，年化18.63%->19.68%、夏普1.01->1.04，2026买卖点与最新成长信号不变。
-    'main':       {'cagr': 0.1968, 'mdd': -0.2602, 'sharpe': 1.04, 'final': 17.25},
-    'aggressive': {'cagr': 0.2014, 'mdd': -0.2251, 'sharpe': 1.06, 'final': 18.35},
-    'blend':      {'cagr': 0.2078, 'mdd': -0.1792, 'sharpe': 1.10, 'final': 19.97},
-    # 高配版·日频精准 v4.4 上线：命中率52%、ETF年化高于主引擎、回撤更浅。
-    'premium':    {'cagr': 0.2234, 'mdd': -0.2204, 'sharpe': 1.12, 'final': 24.44},
-    # 第五组合·四引擎等权补回版 v4.5 上线：四引擎真实仓位等权，回撤最浅、夏普/卡玛最高。
-    'fifth':      {'cagr': 0.2056, 'mdd': -0.1626, 'sharpe': 1.18, 'final': 19.38},
+    'main':       {'cagr': 0.2449, 'mdd': -0.2395, 'sharpe': 1.04, 'final': 3.67},
+    'aggressive': {'cagr': 0.3023, 'mdd': -0.2251, 'sharpe': 1.20, 'final': 4.80},
+    'blend':      {'cagr': 0.3151, 'mdd': -0.1792, 'sharpe': 1.25, 'final': 5.09},
+    'premium':    {'cagr': 0.3101, 'mdd': -0.2204, 'sharpe': 1.20, 'final': 4.97},
+    'fifth':      {'cagr': 0.3065, 'mdd': -0.1602, 'sharpe': 1.34, 'final': 4.89},
 }
 TOL = {'cagr': 0.005, 'mdd': 0.005, 'sharpe': 0.03, 'final': 0.15}
 
@@ -52,7 +49,7 @@ class TestStrategyBaseline(unittest.TestCase):
         self.assertEqual(len(set(lengths.values())), 1, f'净值长度不一致: {lengths}')
         # 结束日动态对齐数据面板最后交易日（数据更新后不再手改断言）
         for k, v in self.navs.items():
-            self.assertEqual(str(v.index[0].date()), '2011-01-04')
+            self.assertEqual(str(v.index[0].date()), '2021-01-04')
             self.assertEqual(str(v.index[-1].date()), api.END_DEFAULT)
 
     def test_04_nav_sanity(self):
@@ -104,7 +101,20 @@ class TestAPIMore(unittest.TestCase):
     def test_signal_engine(self):
         s = api.latest_signal()
         self.assertIn(s['regime'], ['单边牛', '震荡/熊'])
-        self.assertEqual(s['hot_fuse_count'], 2, '过热熔断全区间应触发2次')
+        self.assertEqual(s['hot_fuse_count'], 1, '2021年起回测区间过热熔断应触发1次(2024-10-10)')
+        self.assertTrue(all(d >= '2021-01-01' for d in s['hot_fuse_dates']))
+
+    def test_backtest_window_2021_only(self):
+        """绩效/净值/年度/月度/流水/熔断计数均不含 2021 年之前回测。"""
+        import pandas as pd
+        for k, v in api.get_all_nav().items():
+            self.assertGreaterEqual(v.index[0], pd.Timestamp('2021-01-01'), f'{k}含2021前净值')
+        for k in ['main', 'blend', 'premium', 'fifth']:
+            nav = api.get_nav(k)
+            self.assertTrue(all(r['year'] >= 2021 for r in api.yearly_stats(nav)))
+            self.assertTrue(all(y >= '2021' for y in api.monthly_returns(nav).keys()))
+        rows = api.rebalance_log()
+        self.assertTrue(all(r['date'] >= '2021-01-01' for r in rows), '调仓流水不应含2021前记录')
 
     def test_invalid_strategy(self):
         with self.assertRaises(KeyError):

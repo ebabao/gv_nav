@@ -163,11 +163,17 @@ FETCHERS = {'tx': src_tx, 'sina': _src_sina_index, 'sina_etf': _src_sina_etf, 'b
 
 def validate(new, old, need_amount, date_fmt='%Y-%m-%d'):
     """口径校验：返回 (合格增量df or None, 原因)。"""
-    new = new.dropna(subset=['date']).drop_duplicates('date').sort_values('date')
+    new = new.dropna(subset=['date']).drop_duplicates('date').sort_values('date').copy()
     # 统一为可比较的日期键（保留原格式用于写回）
     key_new = pd.to_datetime(new['date'], format=date_fmt, errors='coerce')
     key_old = pd.to_datetime(last_date(old), format=date_fmt, errors='coerce')
     cap_dt = pd.to_datetime(CAP, format='%Y-%m-%d')
+    # 盘中保护：北京时间 15:30 前拒绝写入当日 K 线，避免未收盘残线进入回测
+    now_bj = dt.datetime.now(TZ)
+    last_done = now_bj.replace(hour=0, minute=0, second=0, microsecond=0)
+    if (now_bj.hour, now_bj.minute) < (15, 30):
+        last_done = last_done - dt.timedelta(days=1)
+    cap_dt = min(cap_dt, pd.Timestamp(last_done.date()))
     new = new[key_new.notna() & (key_new > key_old) & (key_new <= cap_dt)]
     if new.empty:
         return None, '无新增交易日'
@@ -175,6 +181,17 @@ def validate(new, old, need_amount, date_fmt='%Y-%m-%d'):
         return None, f'增量{len(new)}行>{MAX_NEW}，疑似全量污染，拒绝写入'
     if 'close' in new.columns and not (pd.to_numeric(new['close'], errors='coerce') > 0).all():
         return None, '收盘价非正'
+    # 复权口径一致性：重叠日收盘价与存量中位数比值须接近1（拦截前复权/不复权混拼）
+    if not need_amount and 'close' in new.columns:
+        on = new.copy()
+        on['dk'] = pd.to_datetime(on['date'], format=date_fmt, errors='coerce')
+        oo = old.copy()
+        oo['dk'] = pd.to_datetime(oo['date'], format=date_fmt, errors='coerce')
+        m = on.merge(oo[['dk', 'close']], on='dk', suffixes=('_n', '_o')).dropna()
+        if len(m) >= 3:
+            ratio = (pd.to_numeric(m['close_n']) / pd.to_numeric(m['close_o'])).median()
+            if abs(ratio - 1.0) > 0.01:
+                return None, f'复权口径不一致(重叠日价格比值{ratio:.4f}≠1)，拒绝混拼'
     if need_amount and 'amount' in new.columns:
         amt = pd.to_numeric(new['amount'], errors='coerce')
         if amt.notna().any() and not (amt.dropna() > 0).all():

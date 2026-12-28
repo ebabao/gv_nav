@@ -54,13 +54,16 @@ def prep_etf(name):
 
 
 def build_price_panel():
-    """构建对齐的交易日历面板: 成长/价值指数 + 三只ETF + 沪深300"""
+    """构建对齐的交易日历面板: 成长/价值指数 + 三只ETF + 沪深300
+    v4.6 起统一经由 data_clean 清洗（份额拆分前复权、停牌日延续、剔除非交易日/重复/无效价）。
+    """
+    from data_clean import clean_close_series
     g = prep_index("growth_idx").rename(columns={"close": "g_close", "amount": "g_amt"})
     v = prep_index("value_idx").rename(columns={"close": "v_close", "amount": "v_amt"})
     panel = g.join(v, how="inner")
     for nm, col in [("etf_cyb","cyb"),("etf_kc50","kc50"),("etf_div","div"),("hs300","hs300")]:
-        e = prep_etf(nm).rename(columns={"close": f"{col}_px"})
-        panel = panel.join(e, how="left")
+        s, _ = clean_close_series(nm, panel.index)
+        panel[f"{col}_px"] = s
     panel["g_ret"] = panel["g_close"].pct_change()
     panel["v_ret"] = panel["v_close"].pct_change()
     return panel.dropna(subset=["g_close", "v_close"])

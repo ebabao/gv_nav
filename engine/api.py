@@ -31,9 +31,11 @@ import aggressive_v4 as v4
 import blend_v4 as b4
 from unified_baseline import sim as sim_main
 from strict_framework import GR, GP_CLEAN, DA, VR, metrics as calc_metrics
+import data_clean
 
 SCHEMA = 'growth-value-rotation-nav/v1'
-START_DEFAULT = '2011-01-01'
+# v4.6：绩效与净值回测统一从 2021 年起（2021 年前数据仅用于均线/动量预热，不展示回测）
+START_DEFAULT = '2021-01-01'
 # 结束日动态取数据面板最后交易日(DA 来自 strict_framework，随数据更新自动前移)，
 # 不再硬编码；避免行情补齐后净值仍卡在旧日期。
 END_DEFAULT = str(pd.Timestamp(DA[-1]).date())
@@ -201,12 +203,17 @@ def get_nav(strategy, start=START_DEFAULT, end=END_DEFAULT):
 
 
 def get_all_nav(start=START_DEFAULT, end=END_DEFAULT):
-    """返回三策略净值 dict[strategy -> Series]，统一时间轴。"""
+    """返回五策略净值 dict[strategy -> Series]，统一时间轴（默认 2021 年起）。"""
     out = {k: f(start, end) for k, f in NAV_BUILDERS.items()}
     idx = out['blend'].index
     for k in out:
         out[k] = out[k].reindex(idx).ffill()
     return out
+
+
+def cleaning_report():
+    """返回统一价格清洗审计报告（data_clean 实时核算，不改原始CSV）。"""
+    return data_clean.audit_report()
 
 
 def summarize(nav):
@@ -332,6 +339,8 @@ def _engine_positions():
         in_fuse.append(j <= he)
     cap = np.where(in_fuse, b4.CAP, 1.0)
     pos_blend = pd.Series(pos_agg.values * cap, index=DA)
+    # 回测展示区间自 START_DEFAULT 起：过热熔断历史计数/日期列表同步过滤（当前熔断状态仍由全序列递推，准确无误）
+    fuse_dates = [d for d in fuse_dates if d >= START_DEFAULT]
 
     # 高配版：日频精准合成(九因子日频等权+MA5+5日确认+系统性风险闸门)的目标仓位
     pos_premium = _premium_series()['target'].reindex(DA, method='ffill').fillna(0)
@@ -368,11 +377,15 @@ def rebalance_log(threshold=0.05):
     pos = _engine_positions()
     rows = []
     order = ['main', 'blend', 'premium', 'fifth']
+    start_ts = pd.Timestamp(START_DEFAULT)
     for k in order:
         s = pos[k]
         prev = None
         for d, wv in s.items():
             w = float(wv)
+            if d < start_ts:
+                prev = w   # 仅用 2021 前仓位作为起点前值，不产生流水记录
+                continue
             if prev is None:
                 prev = w
                 continue

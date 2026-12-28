@@ -115,7 +115,7 @@ function renderKpis(){
   ];
   document.getElementById("kpis").innerHTML=k.map(x=>`<div class="kpi ${x[2]}"><div class="k">${x[0]}</div><div class="v ${x[3]}">${x[1]}</div></div>`).join("");
   const S=STRATS[CUR.v];
-  document.getElementById("basisNote").innerHTML=`<strong>${S.name}</strong>：成长腿=创业板ETF(159915)50%+科创50ETF(588000)50%，价值腿=红利低波ETF(512890) · 价格/成交额/资金流/融资/基本面/宏观九因子投票 · 严格无前视 T+1（信号截至 t-1 收盘，t 日执行）· 数据 ${D.meta.start} ~ ${D.meta.end}（${D.meta.bars} 交易日）。`;
+  document.getElementById("basisNote").innerHTML=`<strong>${S.name}</strong>：成长腿=创业板ETF(159915)50%+科创50ETF(588000)50%，价值腿=红利低波ETF(512890) · 价格/成交额/资金流/融资/基本面/宏观九因子投票 · 严格无前视 T+1（信号截至 t-1 收盘，t 日执行）· 数据 ${D.dates[0]} ~ ${D.meta.end}（${D.meta.bars} 交易日）。`;
 }
 
 const ddChart=echarts.init(document.getElementById("ddChart"));
@@ -214,9 +214,25 @@ function renderSignal(){
     '仓位条从左到右为成长/价值占比；「上次调仓」显示最近一次换仓日期与已持有天数。四个引擎信号各自独立计算，等权补回版为四者仓位的均值（非独立策略）；严格 T+1（信号截至当日收盘、次日执行、不偷看未来）。';
 
   const hf=S.hot_fuse_dates||[];
-  document.getElementById("hotFuse").innerHTML=hf.length
-    ? '<div class="pills">'+hf.map(d=>'<span class="pill warn">熔断 <b>'+d+'</b></span>').join("")+'</div><div class="note">过热熔断：市场短期极端过热时强制降杠杆，冷却期满自动恢复。全区间触发 '+ (S.hot_fuse_count||hf.length) +' 次，参数邻域平坦、样本外不衰减，但触发样本较少，外推需谨慎。</div>'
-    : '<div class="note">全区间未触发。</div>';
+  document.getElementById("hotFuse").innerHTML=(hf.length
+    ? '<div class="pills">'+hf.map(d=>'<span class="pill warn">熔断 <b>'+d+'</b></span>').join("")+'</div>' : '')+
+    '<div class="note">过热熔断：市场短期极端过热时强制降杠杆，冷却期满自动恢复。2021年以来回测区间触发 '+ (S.hot_fuse_count??hf.length) +' 次；当前是否处于熔断期见上方组合版信号卡。</div>';
+}
+
+function renderCleanAudit(){
+  const C=D.meta.clean||{}, assets=C.assets||{};
+  const names={etf_cyb:'创业板ETF 159915',etf_kc50:'科创50ETF 588000',etf_div:'红利低波ETF 512890',hs300:'沪深300指数'};
+  const rows=Object.keys(names).map(k=>{
+    const a=assets[k]; if(!a)return '';
+    const sus=(a.suspension_fills_in_backtest||[]).join('、')||'无';
+    return '<tr><td><b>'+names[k]+'</b></td><td>'+(a.actions||[]).map(x=>x.ratio+'拆分(×'+x.factor+')').join('')+'</td>'+
+      '<td>'+sus+'</td><td>'+(a.min_daily_ret*100).toFixed(2)+'% ~ '+(a.max_daily_ret*100).toFixed(2)+'%</td>'+
+      '<td class="'+(a.pass?'up':'down')+'">'+(a.pass?'通过':'未通过')+'</td></tr>';
+  }).join('');
+  document.getElementById('cleanAudit').innerHTML=
+    '<div class="note">清洗总判定：<b class="'+(C.all_pass?'up':'down')+'">'+(C.all_pass?'全部通过':'存在异常')+'</b>（区间 '+C.expected_first_trade_date+' ~ '+C.last_trade_date+'，原始 CSV 不改写、清洗纯函数幂等）。</div>'+
+    '<div class="tw" style="margin-top:8px"><table><thead><tr><th>标的</th><th>份额拆分复权</th><th>官方停牌日价格延续</th><th>2021后单日涨跌范围</th><th>审计</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+    '<ul style="margin-top:8px">'+(C.rules||[]).map(r=>'<li>'+r+'</li>').join('')+'</ul>';
 }
 
 function renderFlow(){
@@ -305,13 +321,15 @@ function renderAbout(){
     '<h3>高配版（日频精准） · 与主引擎的差异</h3>'+
     '<p>高配版与主引擎共用同一套九因子打分与沪深300系统性风险闸门，唯一区别在「从打分到仓位」的合成链条：主引擎用周频快照+1周确认，高配版改为 <b>日频等权平均 + MA5 平滑 + 连续5日确认</b>。这修复了周频尾点采样造成的信号/超额错位，方向命中率由约26%提升到约52%，ETF腿年化由约28%提升到约34%、回撤更小；代价是 2026 年调仓节点相对主引擎略有偏移。严格 T+1、无未来函数不变。</p>'+
     '<h3>风控机制</h3><ul>'+
-    '<li><b>系统性风险闸门（主引擎）</b>：大盘（沪深300）深度回撤时强制价值，将全区间回撤由 -43% 压至 -26%、2015 由 -42% 压至 -7.4%，2026 买卖点不变</li>'+
+    '<li><b>系统性风险闸门（主引擎）</b>：大盘（沪深300）自250日高点深度回撤超25%时强制价值避险，收窄至5%内恢复；周频收盘后计算、次周生效，无前视</li>'+
     '<li><b>cooldown 回撤断路器</b>：回撤超阈值进入冷却期强制避险</li>'+
     '<li><b>过热熔断</b>：20日涨幅>20% 且高位回撤加速时降至 30% 仓位 40 个交易日</li>'+
     '</ul>'+
     '<h3>第五组合（四引擎等权补回版） · 与主引擎的差异</h3>'+
     '<p>不新建策略逻辑：把主引擎、高配版、副引擎V4、组合版V4 五个口径中的<b>四个引擎每日真实成长仓位取等权平均</b>，再统一套用 ETF 成长腿（创业板50%+科创50）/价值腿（红利低波512890）。这是六维度改进实证中<b>唯一有效</b>的补回手段——无新增参数、无前视、样本外全区间稳健；主引擎及各引擎均不替换。缺点是等权后仓位连续变动、调仓次数增加，且结果依赖四引擎共同有效。严格 T+1 不变。</p>'+
-    '<p class="note">'+D.meta.calc+'。全区间（2011-01-04 ~ '+D.meta.end+'）五策略累计：主引擎 '+pct(statsOf(D.nav.main).total)+'，副引擎V4 '+pct(statsOf(D.nav.aggressive).total)+'，组合版V4 '+pct(statsOf(D.nav.blend).total)+'，高配版 '+pct(statsOf(D.nav.premium).total)+'，等权补回版 '+pct(statsOf(D.nav.fifth).total)+'。</p>';
+    '<p class="note">'+D.meta.calc+'。</p>'+
+    '<h3>回测区间与清洗结果（'+D.dates[0]+' ~ '+D.meta.end+'）</h3>'+
+    '<p class="note">以下统计均只含 2021 年起的回测（2021 年前行情仅作指标预热，已完全剔除绩效与净值）：主引擎累计 '+pct(statsOf(D.nav.main).total)+'，副引擎V4 '+pct(statsOf(D.nav.aggressive).total)+'，组合版V4 '+pct(statsOf(D.nav.blend).total)+'，高配版 '+pct(statsOf(D.nav.premium).total)+'，等权补回版 '+pct(statsOf(D.nav.fifth).total)+'。价值腿在 2021 年后全程使用 512890 真实场内价格（已完成 1:2 份额拆分前复权），不再存在 2019 年前 ETF 未上市导致的 0 收益/无风险代理假设，亦不再含 2015 年股灾对全区间回撤的干扰。</p>';
 }
 
 async function loadData(){
@@ -349,7 +367,7 @@ async function loadData(){
     document.getElementById('hb_sub').innerHTML='九因子投票 × 系统性风险闸门 × 高配版日频精准 × 四引擎等权补回版 '+meta.version+' —— 组合版累计 <b>'+pct(full.total)+
       '</b> · 年化 <b>'+pct(full.ann)+'</b> · 最大回撤 <b>'+pct(full.mdd)+'</b> ｜ 等权补回版年化 <b>'+pct(f.ann)+'</b> · 回撤 <b>'+pct(f.mdd)+'</b>';
   }catch(e){}
-  renderKpis();renderEquity();renderCompare();renderPit();renderHeat();renderYear();renderSignal();renderFlow();renderFactor();renderAudit();renderAbout();
+  renderKpis();renderEquity();renderCompare();renderPit();renderHeat();renderYear();renderSignal();renderCleanAudit();renderFlow();renderFactor();renderAudit();renderAbout();
 }
 let D=null;
 document.getElementById('refreshBtn').addEventListener('click',loadData);

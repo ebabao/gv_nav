@@ -49,13 +49,14 @@ def build(data_fp='', sync_status='snapshot', fallback=False, fetch=None):
     meta = {
         'schema': api.SCHEMA,
         'name': '成长价值轮动 · 开源金工复刻版 (GV Rotation)',
-        'version': 'v4.5',
+        'version': 'v4.6',
         'start': api.START_DEFAULT, 'end': api.END_DEFAULT,
         'bars': len(navs['blend']),
         'as_of': str(navs['blend'].index[-1].date()),
         'data_fingerprint': data_fp,
-        'price_convention': '成长=创业板ETF(159915)50%+科创50ETF(588000)50%; 价值=红利低波ETF(512890); 2019前价值腿用3.5%无风险代理(现金避险修复)',
-        'calc': '严格无前视T+1: 所有信号截至t-1收盘, t日执行; 周频调仓; 主引擎叠加沪深300系统性风险闸门(250日高点回撤超25%强制价值,收窄至5%恢复), 对标研报回撤; 资金因子2015-2019超大单/主力月频数据补齐(东方财富妙想); 高配版v4.4: 九因子日频等权+MA5平滑+5日确认+同一系统性风险闸门, 命中率26%->52%; 第五组合v4.5: 主/高配/副/组合四引擎真实成长仓位等权平均、统一套ETF两腿, 无参数/无前视/样本外稳健, 不替换任何现有引擎',
+        'price_convention': '成长=创业板ETF(159915)50%+科创50ETF(588000)50%; 价值=红利低波ETF(512890)100%真实场内行情; 回测自2021-01-04起, 价值腿全程真实ETF数据不再使用无风险利率代理',
+        'calc': '回测区间2021年起(v4.6: 去掉2021年前回测, 2021年前行情仅用于MA250/动量等因子预热, 不展示不计入绩效); 数据先经统一清洗: 512890按官方1:2拆分比例前复权、官方停牌日前向延续、剔除重复/非交易日/无效价格, 保留真实涨跌停与折溢价波动; 严格无前视T+1(信号截至t-1收盘, t日执行), 成本COMM0.02%+SLIP0.05%; 主引擎=九因子周频投票+沪深300系统性风险闸门; 高配版=九因子日频等权+MA5+5日确认; 第五组合=四引擎真实成长仓位等权平均',
+        'clean': api.cleaning_report(),
         'strategies': api.STRATEGY_META,
         'sync': {
             'last_sync': dt.datetime.now(TZ).isoformat(timespec='seconds'),
@@ -77,14 +78,19 @@ def build(data_fp='', sync_status='snapshot', fallback=False, fetch=None):
         overview[k]['name'] = api.STRATEGY_META[k]['name']
     jwrite('overview.json', overview)
 
-    # --- monthly: 月度收益热力图 ---
-    years = list(range(2011, 2027))
+    # --- monthly: 月度收益热力图（自 2021 年起） ---
+    y0 = int(api.START_DEFAULT[:4])
+    y1 = int(navs['blend'].index[-1].year)
+    years = list(range(y0, y1 + 1))
     monthly = {k: api.monthly_returns(navs[k], years) for k in STRAT_KEYS}
     jwrite('monthly.json', monthly)
 
-    # --- yearly: 分年统计(四策略) ---
+    # --- yearly: 分年统计(五策略, 2021年起) ---
     yearly = {k: api.yearly_stats(navs[k]) for k in STRAT_KEYS}
     jwrite('yearly.json', yearly)
+
+    # --- clean: 数据清洗审计报告（单独落盘，便于下载核查） ---
+    jwrite('clean.json', meta['clean'])
 
     # --- signal: 最新信号与持仓 ---
     sig = api.latest_signal()

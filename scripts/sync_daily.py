@@ -22,7 +22,7 @@ META = os.path.join(DATA, 'meta.json')
 TZ = dt.timezone(dt.timedelta(hours=8))
 STEPS = ['依赖与数据检查', '数据指纹计算', '策略回放', '生成data接口', '指纹比对与幂等写入', '审计日志']
 CORE_DATA = ['cyb_idx.csv', 'hs300.csv', 'etf_div.csv', 'etf_kc50.csv', 'macro_clean.csv']
-CORE_SCRIPTS = ['api.py', 'aggressive_v4.py', 'blend_v4.py', 'precision_strategy.py']  # engine/ 下
+CORE_SCRIPTS = ['api.py', 'aggressive_v4.py', 'blend_v4.py', 'precision_strategy.py', 'data_clean.py']  # engine/ 下
 CORE_SCRIPTS_SCRIPTS = ['feed.py']  # scripts/ 下
 
 

@@ -89,13 +89,13 @@
 <button data-r="1m">近1月</button><button data-r="3m">近3月</button>
 <button data-r="6m">近6月</button><button data-r="ytd">今年以来</button>
 <button data-r="1y">近1年</button><button data-r="3y">近3年</button>
-<button data-r="all" class="on">全部</button>
+<button data-r="all" class="on">全部(2021起)</button>
 </div>
 <span class="lab" id="rangeMeta"></span>
 </div>
 <div class="chartbox"><div id="eqChart" class="chart"></div></div>
 <div class="stats" id="eqStats"></div>
-<div class="body"><div class="note">五条净值均按区间首点归一化：红=组合版V4（主线）、蓝=副引擎V4、灰=主引擎、金=高配版（日频精准）、紫=等权补回版（第五组合）。红涨绿跌遵循 A 股习惯。</div></div>
+<div class="body"><div class="note">五条净值均按区间首点归一化，回测数据自 2021-01-04 起（不含 2021 年之前回测）：红=组合版V4（主线）、蓝=副引擎V4、灰=主引擎、金=高配版（日频精准）、紫=等权补回版（第五组合）。红涨绿跌遵循 A 股习惯。</div></div>
 </div>
 </section>
 <section class="sec" id="compare">
@@ -106,7 +106,7 @@
 <button data-r="1m">近1月</button><button data-r="3m">近3月</button>
 <button data-r="6m">近6月</button><button data-r="ytd">今年以来</button>
 <button data-r="1y">近1年</button><button data-r="3y">近3年</button>
-<button data-r="all" class="on">全部</button>
+<button data-r="all" class="on">全部(2021起)</button>
 </div>
 </div>
 <div class="chartbox"><div id="cmpChart" class="chart"></div></div>
@@ -139,7 +139,7 @@
 <div class="card"><h3>分年统计（五策略对比）</h3><div class="tw"><table>
 <thead><tr><th>年份</th><th>组合版V4</th><th>副引擎V4</th><th>主引擎</th><th>高配版</th><th>等权补回版</th><th>组合-主超额</th><th>补回版-主超额</th><th>组合最大回撤</th><th>组合夏普</th><th>组合卡玛</th></tr></thead>
 <tbody id="yearBody"></tbody></table></div>
-<div class="body"><div class="note">按自然年统计；2011 与 2026 为不足整年区间，年化类指标不做跨年外推。2011~2018 价值腿以 3.5% 无风险收益代理（512890 上市前修复，属模拟假设）。「补回版-主超额」= 等权补回版收益 − 主引擎收益，用于观察补回效果。</div></div>
+<div class="body"><div class="note">按自然年统计，仅含 2021 年起区间；2026 年为截至最新交易日的年内区间，年化类指标不做跨年外推。价值腿全程为红利低波ETF(512890)真实场内行情（已做 1:2 份额拆分前复权与停牌处理），不使用无风险利率代理。「补回版-主超额」= 等权补回版收益 − 主引擎收益。</div></div>
 </div>
 </section>
 <section class="sec" id="signal">
@@ -151,9 +151,10 @@
 <div class="tw"><table class="rbtable"><thead><tr>
 <th>调仓日期</th><th>引擎</th><th>调仓动作</th><th>成长仓位变化</th><th>目标持仓</th>
 </tr></thead><tbody id="flowBody"></tbody></table></div>
-<div class="body"><div class="note">主引擎、组合版与高配版历史有效调仓（成长仓位变动 ≥ 5% 记为一次，不含副引擎），最近在前，默认显示 20 条；点「下载全部」导出全量 CSV（UTF-8，Excel 可直接打开）。严格 T+1：信号截至当日收盘、下一交易日执行。</div></div>
+<div class="body"><div class="note">主引擎、组合版、高配版与等权补回版自 2021 年起的有效调仓（成长仓位变动 ≥ 5% 记为一次，不含副引擎），最近在前，默认显示 20 条；点「下载全部」导出全量 CSV（UTF-8，Excel 可直接打开）。严格 T+1：信号截至当日收盘、下一交易日执行。</div></div>
 </div>
-<div class="card" style="margin-top:14px"><h3>过热熔断记录</h3><div class="body" id="hotFuse"></div></div>
+<div class="card" style="margin-top:14px"><h3>过热熔断记录（2021年起）</h3><div class="body" id="hotFuse"></div></div>
+<div class="card" style="margin-top:14px"><h3>数据清洗审计（v4.6）</h3><div class="body" id="cleanAudit"></div></div>
 <div class="card" style="margin-top:14px"><h3>每日同步审计 <span class="rb-count" id="auditCount"></span></h3>
 <div class="tw"><table class="rbtable"><thead><tr>
 <th>运行批次</th><th>状态</th><th>数据指纹</th><th>净值截至</th><th>步骤</th><th>备注</th>
@@ -178,7 +179,7 @@
 <h2>策略说明与因子规则</h2>
 <div class="card"><div class="body about" id="aboutBody"></div></div>
 </section>
-<footer>历史回测不代表未来收益，不构成投资建议 · 2019 年前价值腿用 3.5% 无风险收益代理（512890 上市前数据缺失的模拟假设）</footer>
+<footer>历史回测不代表未来收益，不构成投资建议 · 绩效与净值回测区间为 2021-01-04 起（此前数据仅作因子预热） · 价格已经份额拆分复权与官方停牌清洗</footer>
 </div>
 <script>__ECHARTS__</script>
 <script>__APP__</script>
