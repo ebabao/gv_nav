@@ -1,6 +1,14 @@
 {
   "runs": [
     {
+      "run_id": "20270102T102802",
+      "status": "ok",
+      "data_fp": "f92b77e91b5dbe4b",
+      "as_of": "2026-12-31",
+      "steps": 6,
+      "reason": ""
+    },
+    {
       "run_id": "20270101T103003",
       "status": "ok",
       "data_fp": "65afafdcd84d45ea",
